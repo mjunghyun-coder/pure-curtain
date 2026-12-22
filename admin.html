@@ -121,6 +121,23 @@
     }
     .field input:focus { border-color: #e2b97e; }
     .field .unit { color: #7a8aaa; font-size: 11px; margin-top: 4px; }
+    .adj-btns { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+    .adj-btn {
+      flex: 1; min-width: 0;
+      padding: 5px 2px;
+      border: 1px solid #2a3a5e;
+      border-radius: 7px;
+      background: #0f3460;
+      color: #e2b97e;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .adj-btn:hover { background: #1a4a80; border-color: #e2b97e; }
+    .adj-btn.minus { color: #ff9a9a; }
+    .adj-btn.minus:hover { background: #3a1a1a; border-color: #ff9a9a; }
 
     .save-btn {
       width: 100%;
@@ -188,32 +205,71 @@
       <div class="field">
         <label>거실</label>
         <input type="number" id="r_거실" value="40">
-        <div class="unit">만원</div>
+        <div class="adj-btns">
+          <button class="adj-btn minus" onclick="adj('r_거실',-10,'pct')">-10%</button>
+          <button class="adj-btn minus" onclick="adj('r_거실',-1,'add')">-1만</button>
+          <button class="adj-btn" onclick="adj('r_거실',1,'add')">+1만</button>
+          <button class="adj-btn" onclick="adj('r_거실',10,'pct')">+10%</button>
+        </div>
       </div>
       <div class="field">
         <label>안방</label>
         <input type="number" id="r_안방" value="30">
-        <div class="unit">만원</div>
+        <div class="adj-btns">
+          <button class="adj-btn minus" onclick="adj('r_안방',-10,'pct')">-10%</button>
+          <button class="adj-btn minus" onclick="adj('r_안방',-1,'add')">-1만</button>
+          <button class="adj-btn" onclick="adj('r_안방',1,'add')">+1만</button>
+          <button class="adj-btn" onclick="adj('r_안방',10,'pct')">+10%</button>
+        </div>
       </div>
       <div class="field">
         <label>작은방</label>
         <input type="number" id="r_작은방" value="20">
-        <div class="unit">만원</div>
+        <div class="adj-btns">
+          <button class="adj-btn minus" onclick="adj('r_작은방',-10,'pct')">-10%</button>
+          <button class="adj-btn minus" onclick="adj('r_작은방',-1,'add')">-1만</button>
+          <button class="adj-btn" onclick="adj('r_작은방',1,'add')">+1만</button>
+          <button class="adj-btn" onclick="adj('r_작은방',10,'pct')">+10%</button>
+        </div>
       </div>
       <div class="field">
         <label>주방</label>
         <input type="number" id="r_주방" value="25">
-        <div class="unit">만원</div>
+        <div class="adj-btns">
+          <button class="adj-btn minus" onclick="adj('r_주방',-10,'pct')">-10%</button>
+          <button class="adj-btn minus" onclick="adj('r_주방',-1,'add')">-1만</button>
+          <button class="adj-btn" onclick="adj('r_주방',1,'add')">+1만</button>
+          <button class="adj-btn" onclick="adj('r_주방',10,'pct')">+10%</button>
+        </div>
       </div>
       <div class="field">
         <label>드레스룸</label>
         <input type="number" id="r_드레스룸" value="20">
-        <div class="unit">만원</div>
+        <div class="adj-btns">
+          <button class="adj-btn minus" onclick="adj('r_드레스룸',-10,'pct')">-10%</button>
+          <button class="adj-btn minus" onclick="adj('r_드레스룸',-1,'add')">-1만</button>
+          <button class="adj-btn" onclick="adj('r_드레스룸',1,'add')">+1만</button>
+          <button class="adj-btn" onclick="adj('r_드레스룸',10,'pct')">+10%</button>
+        </div>
       </div>
       <div class="field">
         <label>기타</label>
         <input type="number" id="r_기타" value="30">
-        <div class="unit">만원</div>
+        <div class="adj-btns">
+          <button class="adj-btn minus" onclick="adj('r_기타',-10,'pct')">-10%</button>
+          <button class="adj-btn minus" onclick="adj('r_기타',-1,'add')">-1만</button>
+          <button class="adj-btn" onclick="adj('r_기타',1,'add')">+1만</button>
+          <button class="adj-btn" onclick="adj('r_기타',10,'pct')">+10%</button>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:14px; border-top:1px solid #2a3a5e; padding-top:14px;">
+      <div style="color:#7a8aaa; font-size:12px; margin-bottom:8px;">전체 일괄 조정</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="adj-btn minus" style="flex:none; padding:7px 14px;" onclick="adjAll('rooms',-10,'pct')">전체 -10%</button>
+        <button class="adj-btn minus" style="flex:none; padding:7px 14px;" onclick="adjAll('rooms',-1,'add')">전체 -1만</button>
+        <button class="adj-btn" style="flex:none; padding:7px 14px;" onclick="adjAll('rooms',1,'add')">전체 +1만</button>
+        <button class="adj-btn" style="flex:none; padding:7px 14px;" onclick="adjAll('rooms',10,'pct')">전체 +10%</button>
       </div>
     </div>
   </div>
@@ -224,13 +280,23 @@
     <div class="grid">
       <div class="field">
         <label>암막커튼</label>
-        <input type="number" step="0.1" id="s_암막커튼" value="1.3">
-        <div class="unit">단가 × 계수 = 금액</div>
+        <input type="number" step="0.01" id="s_암막커튼" value="1.3">
+        <div class="adj-btns">
+          <button class="adj-btn minus" onclick="adj('s_암막커튼',-10,'pct')">-10%</button>
+          <button class="adj-btn minus" onclick="adj('s_암막커튼',-0.1,'add')">-0.1</button>
+          <button class="adj-btn" onclick="adj('s_암막커튼',0.1,'add')">+0.1</button>
+          <button class="adj-btn" onclick="adj('s_암막커튼',10,'pct')">+10%</button>
+        </div>
       </div>
       <div class="field">
         <label>쉬폰커튼</label>
-        <input type="number" step="0.1" id="s_쉬폰커튼" value="1.0">
-        <div class="unit">단가 × 계수 = 금액</div>
+        <input type="number" step="0.01" id="s_쉬폰커튼" value="1.0">
+        <div class="adj-btns">
+          <button class="adj-btn minus" onclick="adj('s_쉬폰커튼',-10,'pct')">-10%</button>
+          <button class="adj-btn minus" onclick="adj('s_쉬폰커튼',-0.1,'add')">-0.1</button>
+          <button class="adj-btn" onclick="adj('s_쉬폰커튼',0.1,'add')">+0.1</button>
+          <button class="adj-btn" onclick="adj('s_쉬폰커튼',10,'pct')">+10%</button>
+        </div>
       </div>
     </div>
   </div>
@@ -301,6 +367,27 @@
 </div>
 
 <script>
+  // 가격 조정 함수
+  function adj(id, val, type) {
+    const el = document.getElementById(id);
+    let cur = parseFloat(el.value) || 0;
+    if (type === 'pct') {
+      cur = Math.round(cur * (1 + val / 100) * 100) / 100;
+    } else {
+      cur = Math.round((cur + val) * 100) / 100;
+    }
+    if (cur < 0) cur = 0;
+    el.value = cur;
+  }
+
+  const ROOM_IDS = ['r_거실','r_안방','r_작은방','r_주방','r_드레스룸','r_기타'];
+  const STYLE_IDS = ['s_암막커튼','s_쉬폰커튼'];
+
+  function adjAll(group, val, type) {
+    const ids = group === 'rooms' ? ROOM_IDS : STYLE_IDS;
+    ids.forEach(id => adj(id, val, type));
+  }
+
   // 저장된 비밀번호 불러오기 (없으면 기본값 1234)
   let ADMIN_PW = localStorage.getItem('admin_pw') || '1234';
 
