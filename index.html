@@ -110,6 +110,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
   <button class="tab active" onclick="switchTab('sokji',this)">속지커튼</button>
   <button class="tab" onclick="switchTab('ammak',this)">암막커튼</button>
   <button class="tab" onclick="switchTab('nabi',this)">나비주름</button>
+  <button class="tab" onclick="switchTab('roman',this)">로만쉐이드</button>
   <button class="tab" onclick="switchTab('blind',this)">블라인드</button>
   <button class="tab" onclick="switchTab('rail',this)">전동레일</button>
   <button class="tab" onclick="switchTab('parts',this)">부자재</button>
@@ -349,6 +350,57 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
         <div class="result-row total"><span>견적금액</span><span id="n-total"></span></div>
       </div>
       <button class="btn btn-add" onclick="addQuote('nabi')">+ 견적에 추가</button>
+    </div>
+
+    <!-- 로만쉐이드 -->
+    <div class="tab-content card" id="tab-roman">
+      <div class="card-title">로만쉐이드 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>원단 선택</label>
+          <select id="rm-fabric" onchange="calcRoman()"></select>
+        </div>
+        <div class="form-group">
+          <label>설치 위치</label>
+          <select id="rm-location">
+            <option value="">선택안함</option>
+            <option value="거실">거실</option>
+            <option value="안방">안방</option>
+            <option value="작은방">작은방</option>
+            <option value="입구방">입구방</option>
+            <option value="작은방2">작은방2</option>
+            <option value="끝방">끝방</option>
+            <option value="알파룸">알파룸</option>
+            <option value="주방">주방</option>
+            <option value="주방옆">주방옆</option>
+            <option value="드레스룸">드레스룸</option>
+            <option value="거실베란다">거실베란다</option>
+            <option value="안방베란다">안방베란다</option>
+            <option value="주방베란다">주방베란다</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>가로 (cm)</label>
+          <input type="number" id="rm-width" placeholder="예: 140" oninput="calcRoman()">
+        </div>
+        <div class="form-group">
+          <label>세로 (cm)</label>
+          <input type="number" id="rm-height" placeholder="예: 160" oninput="calcRoman()">
+          <div style="font-size:11px;color:#aaa;margin-top:3px">※ 160cm 미만은 160cm로 계산</div>
+        </div>
+      </div>
+      <div class="opt-item"><input type="checkbox" id="rm-combo" onchange="calcRoman()"><label for="rm-combo">콤비줄 (+2,000원)</label></div>
+      <div class="opt-item"><input type="checkbox" id="rm-opt-visit" onchange="calcRoman()"><label for="rm-opt-visit">출장비 (20,000원)</label></div>
+      <div class="result-box" id="rm-result" style="display:none">
+        <div class="result-row"><span>원단 기본가</span><span id="rm-base"></span></div>
+        <div class="result-row" id="rm-wextra-row" style="display:none"><span>가로 추가</span><span id="rm-wextra"></span></div>
+        <div class="result-row" id="rm-hextra-row" style="display:none"><span>세로 추가</span><span id="rm-hextra"></span></div>
+        <div class="result-row"><span>설치비</span><span id="rm-install"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="rm-total"></span></div>
+      </div>
+      <button class="btn btn-add" onclick="addQuote('roman')">+ 견적에 추가</button>
     </div>
 
     <!-- 블라인드 -->
@@ -625,6 +677,26 @@ const DEFAULT = {
     account:'674702-04-180330',
     holder:'문정현'
   },
+  roman:{
+    baseW:120, baseH:160,
+    wStep:30, wPrice:10000,
+    hStep:10, hPrice:3000,
+    comboPrice:2000,
+    fabrics:[
+      {name:'벨르',       price:60000},
+      {name:'모닝커피',   price:58000},
+      {name:'퓨어순수',   price:46000},
+      {name:'실키크레이프', price:61000},
+      {name:'프렌치',     price:62000},
+      {name:'60수 라헬',  price:47000},
+      {name:'워싱링크',   price:51500}
+    ],
+    fees:[
+      {minW:0,   maxW:160, fee:35000},
+      {minW:161, maxW:200, fee:45000},
+      {minW:201, maxW:999, fee:55000}
+    ]
+  },
   blindOrder:['콤비블라인드','롤스크린','우드블라인드','창세계알루미늄블라인드','하나데코알루미늄블라인드','허니콤블라인드','트리플블라인드','로만쉐이드'],
   blind:{
     typeInfo:{
@@ -722,6 +794,7 @@ function loadC(){
   // 구버전 데이터 호환: widthFees 없으면 DEFAULT로 채움
   if(!C.ammak.widthFees) C.ammak.widthFees = deepCopy(DEFAULT.ammak.widthFees);
   if(!C.parts) C.parts = deepCopy(DEFAULT.parts);
+  if(!C.roman) C.roman = deepCopy(DEFAULT.roman);
   if(!C.blindOrder) C.blindOrder = deepCopy(DEFAULT.blindOrder);
   if(!C.shop) C.shop = deepCopy(DEFAULT.shop);
   // extras 항상 최신으로 강제 업데이트
@@ -1129,6 +1202,63 @@ function makeNabi(){
     detail:`가로 ${w.toLocaleString()}mm · ${panels}폭${heightNote}`};
 }
 
+// ─── 로만쉐이드 ──────────────────────────────────────────────
+function initRoman(){
+  if(!C.roman) C.roman = deepCopy(DEFAULT.roman);
+  const sel = document.getElementById('rm-fabric');
+  sel.innerHTML = C.roman.fabrics.map((f,i)=>`<option value="${i}">${f.name}</option>`).join('');
+  calcRoman();
+}
+function getRomanInstall(wcm){
+  for(const f of C.roman.fees) if(wcm>=f.minW && wcm<=f.maxW) return f.fee;
+  return C.roman.fees[C.roman.fees.length-1].fee;
+}
+function calcRomanCore(){
+  const rm = C.roman;
+  const w = +document.getElementById('rm-width').value;
+  const hRaw = +document.getElementById('rm-height').value;
+  const fi = +document.getElementById('rm-fabric').value;
+  if(!w||w<=0) return null;
+  const fab = rm.fabrics[fi];
+  if(!fab) return null;
+  const h = Math.max(hRaw||rm.baseH, rm.baseH);
+  const wSteps = w > rm.baseW ? Math.ceil((w - rm.baseW) / rm.wStep) : 0;
+  const hSteps = h > rm.baseH ? Math.ceil((h - rm.baseH) / rm.hStep) : 0;
+  const basePrice = fab.price;
+  const wExtra = wSteps * rm.wPrice;
+  const hExtra = hSteps * rm.hPrice;
+  const combo = document.getElementById('rm-combo')?.checked ? rm.comboPrice : 0;
+  const install = getRomanInstall(w);
+  const visit = document.getElementById('rm-opt-visit')?.checked ? 20000 : 0;
+  const total = r100(basePrice + wExtra + hExtra + combo + install + visit);
+  return {fab, w, h, hRaw, basePrice, wExtra, hExtra, wSteps, hSteps, combo, install, visit, total};
+}
+function calcRoman(){
+  const d = calcRomanCore();
+  if(!d){ document.getElementById('rm-result').style.display='none'; return; }
+  document.getElementById('rm-base').textContent = won(d.basePrice);
+  const wr=document.getElementById('rm-wextra-row');
+  const hr=document.getElementById('rm-hextra-row');
+  document.getElementById('rm-wextra').textContent = won(d.wExtra)+` (+${d.wSteps}×${C.roman.wStep}cm)`;
+  document.getElementById('rm-hextra').textContent = won(d.hExtra)+` (+${d.hSteps}×${C.roman.hStep}cm)`;
+  if(wr) wr.style.display = d.wExtra>0 ? 'flex' : 'none';
+  if(hr) hr.style.display = d.hExtra>0 ? 'flex' : 'none';
+  document.getElementById('rm-install').textContent = won(d.install);
+  document.getElementById('rm-total').textContent = won(d.total);
+  document.getElementById('rm-result').style.display = 'block';
+}
+function makeRoman(){
+  const d = calcRomanCore();
+  if(!d){ alert('가로 사이즈를 입력해주세요.'); return null; }
+  const location = document.getElementById('rm-location')?.value||'';
+  const combo = document.getElementById('rm-combo')?.checked ? '콤비줄' : '';
+  const visit = document.getElementById('rm-opt-visit')?.checked ? '출장비' : '';
+  const opts = [combo, visit].filter(Boolean);
+  const nameStr = [location, '로만쉐이드', d.fab.name, ...opts].filter(Boolean).join(' / ');
+  return {name:nameStr, price:d.total,
+    detail:`${d.w}×${d.h}cm`+(d.hRaw<C.roman.baseH&&d.hRaw>0?` (입력${d.hRaw}→최소${C.roman.baseH})`:'')} };
+}
+
 // ─── 블라인드 ────────────────────────────────────────────────
 function initBlind(){ updateBlindSelect(); updateBlindFabric(); renderBlindOpts(); calcBlind(); }
 function onBlindTypeChange(){ updateBlindFabric(); renderBlindOpts(); calcBlind(); }
@@ -1278,7 +1408,7 @@ function makeParts(){
 
 // ─── ADD QUOTE ───────────────────────────────────────────────
 function addQuote(t){
-  const makers={sokji:makeSokji, ammak:makeAmmak, nabi:makeNabi, blind:makeBlind, rail:makeRail, parts:makeParts};
+  const makers={sokji:makeSokji, ammak:makeAmmak, nabi:makeNabi, roman:makeRoman, blind:makeBlind, rail:makeRail, parts:makeParts};
   const q=makers[t]();
   if(q){ quotes.push(q); renderQuotes(); }
 }
@@ -1637,7 +1767,7 @@ function addPartItem(){
 function esc(s){ return String(s).replace(/"/g,'&quot;'); }
 
 // ─── INIT ─────────────────────────────────────────────────────
-function initAll(){ initSokji(); initAmmak(); initNabi(); initBlind(); initRail(); initParts(); updateShopHeader(); }
+function initAll(){ initSokji(); initAmmak(); initNabi(); initRoman(); initBlind(); initRail(); initParts(); updateShopHeader(); }
 function updateShopHeader(){
   const el = document.getElementById('shop-name-header');
   if(el) el.textContent = (C.shop&&C.shop.name) || '커튼 견적 계산기';

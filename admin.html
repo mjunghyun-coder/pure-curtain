@@ -230,6 +230,7 @@
     <button class="tab-btn active" onclick="switchTab('sokji',this)">속지 원단</button>
     <button class="tab-btn" onclick="switchTab('ammak',this)">암막 원단</button>
     <button class="tab-btn" onclick="switchTab('nabi',this)">나비주름 원단</button>
+    <button class="tab-btn" onclick="switchTab('roman',this)">로만쉐이드</button>
     <button class="tab-btn" onclick="switchTab('blind',this)">블라인드 원단</button>
     <button class="tab-btn" onclick="switchTab('fees',this)">설치비</button>
     <button class="tab-btn" onclick="switchTab('shop',this)">샵 정보</button>
@@ -280,6 +281,34 @@
         <button class="btn-bulk" onclick="bulkAdj('nabi',1000,'add')">+1천</button>
         <button class="btn-bulk" onclick="bulkAdj('nabi',10,'pct')">+10%</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 로만쉐이드 -->
+  <div class="tab-panel" id="panel-roman">
+    <div class="card">
+      <h2>로만쉐이드 원단 (기준 120×160 가격)</h2>
+      <div id="list-roman"></div>
+      <button class="btn-add-fabric" onclick="addFabric('roman')">+ 원단 추가</button>
+      <div class="bulk-row">
+        <span>전체 일괄 조정</span>
+        <button class="btn-bulk minus" onclick="bulkAdj('roman',-10,'pct')">-10%</button>
+        <button class="btn-bulk" onclick="bulkAdj('roman',10,'pct')">+10%</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>로만쉐이드 가격 규칙</h2>
+      <div class="shop-field"><label>기준 가로 (cm)</label><input type="number" id="rm-baseW" value="120"></div>
+      <div class="shop-field"><label>기준 세로 (cm)</label><input type="number" id="rm-baseH" value="160"></div>
+      <div class="shop-field"><label>가로 증가 단위 (cm)</label><input type="number" id="rm-wStep" value="30"></div>
+      <div class="shop-field"><label>가로 단위당 추가가격 (원)</label><input type="number" id="rm-wPrice" value="10000"></div>
+      <div class="shop-field"><label>세로 증가 단위 (cm)</label><input type="number" id="rm-hStep" value="10"></div>
+      <div class="shop-field"><label>세로 단위당 추가가격 (원)</label><input type="number" id="rm-hPrice" value="3000"></div>
+      <div class="shop-field"><label>콤비줄 가격 (원)</label><input type="number" id="rm-comboPrice" value="2000"></div>
+    </div>
+    <div class="card">
+      <h2>로만쉐이드 설치비</h2>
+      <div id="roman-fees"></div>
     </div>
   </div>
 
@@ -359,6 +388,26 @@ const DEFAULT = {
       {name:'고급나비', price:30000}
     ]
   },
+  roman:{
+    baseW:120, baseH:160,
+    wStep:30, wPrice:10000,
+    hStep:10, hPrice:3000,
+    comboPrice:2000,
+    fabrics:[
+      {name:'벨르',         price:60000},
+      {name:'모닝커피',     price:58000},
+      {name:'퓨어순수',     price:46000},
+      {name:'실키크레이프', price:61000},
+      {name:'프렌치',       price:62000},
+      {name:'60수 라헬',    price:47000},
+      {name:'워싱링크',     price:51500}
+    ],
+    fees:[
+      {minW:0,   maxW:160, fee:35000},
+      {minW:161, maxW:200, fee:45000},
+      {minW:201, maxW:999, fee:55000}
+    ]
+  },
   blind:{
     fabrics:{
       '롤스크린':                 [{name:'기본롤', price:15000}],
@@ -385,6 +434,7 @@ function loadC(){
   if(!C){ C = deepCopy(DEFAULT); return; }
   // 누락 필드 채우기
   if(!C.sokji)  C.sokji  = deepCopy(DEFAULT.sokji);
+  if(!C.roman)  C.roman  = deepCopy(DEFAULT.roman);
   if(!C.ammak)  C.ammak  = deepCopy(DEFAULT.ammak);
   if(!C.nabi)   C.nabi   = deepCopy(DEFAULT.nabi);
   if(!C.blind)  C.blind  = deepCopy(DEFAULT.blind);
@@ -440,13 +490,13 @@ function collectFabrics(containerId){
 }
 
 function addFabric(type){
-  const map = {sokji:'list-sokji', ammak:'list-ammak', nabi:'list-nabi'};
+  const map = {sokji:'list-sokji', ammak:'list-ammak', nabi:'list-nabi', roman:'list-roman'};
   const cid = map[type];
   const el = document.getElementById(cid);
   const i = el.querySelectorAll('.fabric-row').length;
   const row = document.createElement('div');
   row.className = 'fabric-row';
-  const unit = type==='sokji' ? '원/야드' : '원/폭';
+  const unit = type==='sokji' ? '원/야드' : type==='roman' ? '원(기준가)' : '원/폭';
   row.innerHTML = `
     <input type="text"   value="" placeholder="원단 이름">
     <input type="number" value="0" placeholder="가격" min="0">
@@ -461,7 +511,7 @@ function addFabric(type){
 }
 
 function bulkAdj(type, val, adjType){
-  const map = {sokji:'list-sokji', ammak:'list-ammak', nabi:'list-nabi'};
+  const map = {sokji:'list-sokji', ammak:'list-ammak', nabi:'list-nabi', roman:'list-roman'};
   const cid = map[type] || `blind-list-${type}`;
   const rows = document.querySelectorAll(`#${cid} .fabric-row`);
   rows.forEach(r => {
@@ -568,6 +618,18 @@ function saveAll(){
   C.sokji.fabrics  = collectFabrics('list-sokji');
   C.ammak.fabrics  = collectFabrics('list-ammak');
   C.nabi.fabrics   = collectFabrics('list-nabi');
+  C.roman.fabrics  = collectFabrics('list-roman');
+
+  // 로만쉐이드 규칙
+  ['baseW','baseH','wStep','wPrice','hStep','hPrice','comboPrice'].forEach(k=>{
+    const el=document.getElementById('rm-'+k);
+    if(el) C.roman[k]=parseInt(el.value)||0;
+  });
+  // 로만쉐이드 설치비
+  C.roman.fees.forEach((f,i)=>{
+    const el=document.getElementById(`rmf-${i}`);
+    if(el) f.fee=parseInt(el.value)||0;
+  });
 
   // 블라인드 원단 수집
   Object.keys(C.blind.fabrics).forEach(type=>{
@@ -645,12 +707,35 @@ function changePw(){
   showToast('✅ 비밀번호가 변경됐어요!');
 }
 
+function renderRomanFees(){
+  const el=document.getElementById('roman-fees');
+  if(!el) return;
+  el.innerHTML='';
+  C.roman.fees.forEach((f,i)=>{
+    const row=document.createElement('div'); row.className='fee-row';
+    const rangeStr = f.maxW>=999 ? `${f.minW}cm 이상` : `${f.minW}~${f.maxW}cm`;
+    row.innerHTML=`<span class="range">${rangeStr}</span>
+      <input type="number" value="${f.fee}" id="rmf-${i}">
+      <span class="fee-unit">원</span>`;
+    el.appendChild(row);
+  });
+}
+function renderRomanRule(){
+  const rm=C.roman;
+  ['baseW','baseH','wStep','wPrice','hStep','hPrice','comboPrice'].forEach(k=>{
+    const el=document.getElementById('rm-'+k);
+    if(el) el.value=rm[k]||0;
+  });
+}
 function renderAll(){
   renderFabricList('list-sokji', C.sokji.fabrics, '원/야드');
   renderFabricList('list-ammak', C.ammak.fabrics, '원/폭');
   renderFabricList('list-nabi',  C.nabi.fabrics,  '원/폭');
+  renderFabricList('list-roman', C.roman.fabrics, '원 (120×160기준)');
+  renderRomanRule();
   renderBlindCards();
   renderFees();
+  renderRomanFees();
   renderShop();
 }
 
