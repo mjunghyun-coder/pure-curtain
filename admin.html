@@ -3,481 +3,658 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>관리자 페이지 - 커튼 견적</title>
+  <title>퓨어커튼 관리자</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-      background: #1a1a2e;
+      background: #f0f2f5;
       min-height: 100vh;
+      padding: 0 0 60px;
+    }
+
+    /* ── 로그인 ── */
+    .login-screen {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      min-height: 100vh;
     }
-
-    /* 로그인 화면 */
-    .login-wrap {
-      background: #16213e;
+    .login-box {
+      background: white;
       border-radius: 20px;
-      padding: 40px 36px;
+      padding: 40px 32px;
       width: 100%;
-      max-width: 380px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      max-width: 360px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.12);
       text-align: center;
     }
-    .login-wrap h1 { color: #e2b97e; font-size: 22px; margin-bottom: 6px; }
-    .login-wrap p { color: #7a8aaa; font-size: 13px; margin-bottom: 28px; }
-    .login-wrap input {
-      width: 100%;
-      padding: 13px 16px;
-      border-radius: 12px;
-      border: 1.5px solid #2a3a5e;
-      background: #0f3460;
-      color: white;
-      font-size: 16px;
-      outline: none;
-      text-align: center;
-      letter-spacing: 4px;
-      margin-bottom: 16px;
-    }
-    .login-wrap input:focus { border-color: #e2b97e; }
-    .login-btn {
-      width: 100%;
-      padding: 13px;
-      background: #e2b97e;
-      color: #1a1a2e;
-      border: none;
-      border-radius: 12px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .login-btn:hover { background: #d4a86a; }
-    .login-error { color: #ff6b6b; font-size: 13px; margin-top: 10px; display: none; }
-
-    /* 관리자 화면 */
-    .admin-wrap {
-      display: none;
-      width: 100%;
-      max-width: 700px;
-    }
-    .admin-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 24px;
-    }
-    .admin-header h1 { color: #e2b97e; font-size: 20px; }
-    .logout-btn {
-      background: #2a3a5e;
-      color: #aab;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 13px;
-    }
-    .logout-btn:hover { background: #3a4a6e; }
-
-    .section {
-      background: #16213e;
-      border-radius: 16px;
-      padding: 24px;
-      margin-bottom: 16px;
-    }
-    .section h2 {
-      color: #e2b97e;
-      font-size: 15px;
-      margin-bottom: 18px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid #2a3a5e;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 12px;
-    }
-    .field label {
-      display: block;
-      color: #7a8aaa;
-      font-size: 12px;
-      margin-bottom: 6px;
-    }
-    .field input {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1.5px solid #2a3a5e;
-      background: #0f3460;
-      color: white;
-      font-size: 14px;
-      outline: none;
-    }
-    .field input:focus { border-color: #e2b97e; }
-    .field .unit { color: #7a8aaa; font-size: 11px; margin-top: 4px; }
-    .adj-btns { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
-    .adj-btn {
-      flex: 1; min-width: 0;
-      padding: 5px 2px;
-      border: 1px solid #2a3a5e;
-      border-radius: 7px;
-      background: #0f3460;
-      color: #e2b97e;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: center;
-      white-space: nowrap;
-    }
-    .adj-btn:hover { background: #1a4a80; border-color: #e2b97e; }
-    .adj-btn.minus { color: #ff9a9a; }
-    .adj-btn.minus:hover { background: #3a1a1a; border-color: #ff9a9a; }
-
-    .save-btn {
-      width: 100%;
-      padding: 14px;
-      background: #e2b97e;
-      color: #1a1a2e;
-      border: none;
-      border-radius: 12px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 8px;
-    }
-    .save-btn:hover { background: #d4a86a; }
-    .save-msg {
-      text-align: center;
-      color: #6be0a0;
-      font-size: 13px;
-      margin-top: 10px;
-      display: none;
-    }
-
-    /* 비밀번호 변경 */
-    .pw-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
+    .login-box h1 { font-size: 20px; margin-bottom: 6px; color: #222; }
+    .login-box p  { font-size: 13px; color: #888; margin-bottom: 24px; }
+    .login-box input {
+      width: 100%; padding: 13px; border-radius: 12px;
+      border: 1.5px solid #ddd; font-size: 18px;
+      text-align: center; letter-spacing: 6px; outline: none;
       margin-bottom: 12px;
     }
-
-    .worker-note {
-      background: #0f3460;
-      border-radius: 10px;
-      padding: 12px 16px;
-      color: #7a8aaa;
-      font-size: 12px;
-      margin-top: 12px;
-      line-height: 1.6;
+    .login-box input:focus { border-color: #4f8ef7; }
+    .btn-login {
+      width: 100%; padding: 13px; border-radius: 12px; border: none;
+      background: #4f8ef7; color: white; font-size: 15px; font-weight: 700;
+      cursor: pointer;
     }
-    .worker-note strong { color: #e2b97e; }
+    .login-err { color: #e55; font-size: 13px; margin-top: 10px; display: none; }
+
+    /* ── 메인 ── */
+    .main-screen { display: none; }
+    .topbar {
+      background: white;
+      padding: 16px 20px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .topbar h1 { font-size: 17px; font-weight: 700; color: #222; }
+    .topbar .right { display: flex; gap: 8px; align-items: center; }
+    .btn-save-all {
+      padding: 8px 18px; border-radius: 10px; border: none;
+      background: #4f8ef7; color: white; font-size: 14px; font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-logout {
+      padding: 8px 14px; border-radius: 10px; border: 1.5px solid #ddd;
+      background: white; color: #666; font-size: 13px; cursor: pointer;
+    }
+
+    /* ── 탭 ── */
+    .tabs {
+      display: flex; gap: 0;
+      border-bottom: 2px solid #e5e7eb;
+      background: white;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      padding: 12px 18px;
+      font-size: 13px; font-weight: 600;
+      color: #888; border: none; background: none;
+      cursor: pointer; white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+    }
+    .tab-btn.active { color: #4f8ef7; border-bottom-color: #4f8ef7; }
+
+    .tab-panel { display: none; padding: 20px 16px; }
+    .tab-panel.active { display: block; }
+
+    /* ── 카드 ── */
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 6px rgba(0,0,0,.07);
+    }
+    .card h2 {
+      font-size: 15px; font-weight: 700; color: #333;
+      margin-bottom: 16px;
+    }
+
+    /* ── 원단 목록 ── */
+    .fabric-row {
+      display: flex; gap: 8px; align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f2f5;
+    }
+    .fabric-row:last-child { border-bottom: none; }
+    .fabric-row input[type="text"] {
+      flex: 2; padding: 8px 11px; border-radius: 9px;
+      border: 1.5px solid #e5e7eb; font-size: 14px; outline: none;
+    }
+    .fabric-row input[type="text"]:focus { border-color: #4f8ef7; }
+    .fabric-row input[type="number"] {
+      flex: 1; padding: 8px 11px; border-radius: 9px;
+      border: 1.5px solid #e5e7eb; font-size: 14px; outline: none;
+      text-align: right;
+    }
+    .fabric-row input[type="number"]:focus { border-color: #4f8ef7; }
+    .unit-label { font-size: 12px; color: #888; white-space: nowrap; }
+    .adj-group { display: flex; gap: 4px; }
+    .btn-adj {
+      padding: 6px 8px; border-radius: 7px; border: 1.5px solid #e5e7eb;
+      background: white; font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; color: #4f8ef7;
+    }
+    .btn-adj:hover { background: #eef4ff; }
+    .btn-adj.minus { color: #e57; border-color: #fcc; }
+    .btn-adj.minus:hover { background: #fff0f0; }
+    .btn-del {
+      padding: 6px 10px; border-radius: 7px; border: none;
+      background: #fee2e2; color: #e55; font-size: 13px;
+      cursor: pointer; font-weight: 700; flex-shrink: 0;
+    }
+    .btn-del:hover { background: #fecaca; }
+    .btn-add-fabric {
+      margin-top: 12px;
+      padding: 10px; border-radius: 10px;
+      border: 1.5px dashed #cdd;
+      background: #f8faff; color: #4f8ef7;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer; width: 100%;
+    }
+    .btn-add-fabric:hover { background: #eef4ff; }
+
+    /* ── 일괄 조정 ── */
+    .bulk-row {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      padding-top: 14px;
+      border-top: 1px solid #f0f2f5;
+      margin-top: 14px;
+    }
+    .bulk-row span { font-size: 12px; color: #888; align-self: center; width: 100%; }
+    .btn-bulk {
+      padding: 8px 14px; border-radius: 9px; border: 1.5px solid #e5e7eb;
+      background: white; font-size: 13px; font-weight: 600;
+      cursor: pointer; color: #4f8ef7;
+    }
+    .btn-bulk:hover { background: #eef4ff; }
+    .btn-bulk.minus { color: #e57; border-color: #fcc; }
+    .btn-bulk.minus:hover { background: #fff0f0; }
+
+    /* ── 설치비 테이블 ── */
+    .fee-row {
+      display: flex; gap: 8px; align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid #f0f2f5;
+      font-size: 13px;
+    }
+    .fee-row:last-child { border-bottom: none; }
+    .fee-row .range { flex: 2; color: #666; }
+    .fee-row input[type="number"] {
+      flex: 1; padding: 7px 10px; border-radius: 9px;
+      border: 1.5px solid #e5e7eb; font-size: 14px; outline: none;
+      text-align: right;
+    }
+    .fee-row input[type="number"]:focus { border-color: #4f8ef7; }
+    .fee-unit { font-size: 12px; color: #888; }
+
+    /* ── 샵 정보 ── */
+    .shop-field { margin-bottom: 12px; }
+    .shop-field label { display: block; font-size: 12px; color: #888; margin-bottom: 5px; }
+    .shop-field input {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1.5px solid #e5e7eb; font-size: 14px; outline: none;
+    }
+    .shop-field input:focus { border-color: #4f8ef7; }
+
+    /* ── 비밀번호 ── */
+    .pw-row { display: flex; gap: 10px; }
+    .pw-row .shop-field { flex: 1; }
+
+    /* ── 저장 알림 ── */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #222; color: white; padding: 12px 24px;
+      border-radius: 100px; font-size: 14px; font-weight: 600;
+      opacity: 0; transition: opacity .3s; pointer-events: none;
+      z-index: 999; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
 
-<!-- 로그인 화면 -->
-<div class="login-wrap" id="loginWrap">
-  <h1>🔐 관리자 로그인</h1>
-  <p>커튼 견적 관리자 페이지입니다</p>
-  <input type="password" id="pwInput" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') login()">
-  <button class="login-btn" onclick="login()">로그인</button>
-  <div class="login-error" id="loginError">비밀번호가 틀렸어요!</div>
+<!-- 로그인 -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <h1>🔐 관리자</h1>
+    <p>퓨어커튼 견적 관리자 페이지</p>
+    <input type="password" id="pwInput" placeholder="비밀번호" onkeydown="if(event.key==='Enter')login()">
+    <button class="btn-login" onclick="login()">로그인</button>
+    <div class="login-err" id="loginErr">비밀번호가 틀렸어요!</div>
+  </div>
 </div>
 
-<!-- 관리자 화면 -->
-<div class="admin-wrap" id="adminWrap">
-  <div class="admin-header">
-    <h1>⚙️ 견적 관리자 페이지</h1>
-    <button class="logout-btn" onclick="logout()">로그아웃</button>
+<!-- 메인 -->
+<div class="main-screen" id="mainScreen">
+  <div class="topbar">
+    <h1>퓨어커튼 관리자</h1>
+    <div class="right">
+      <button class="btn-save-all" onclick="saveAll()">💾 저장</button>
+      <button class="btn-logout" onclick="logout()">로그아웃</button>
+    </div>
   </div>
 
-  <!-- 공간별 기본 단가 -->
-  <div class="section">
-    <h2>🏠 공간별 기본 단가 (만원)</h2>
-    <div class="grid">
-      <div class="field">
-        <label>거실</label>
-        <input type="number" id="r_거실" value="40">
-        <div class="adj-btns">
-          <button class="adj-btn minus" onclick="adj('r_거실',-10,'pct')">-10%</button>
-          <button class="adj-btn minus" onclick="adj('r_거실',-1,'add')">-1만</button>
-          <button class="adj-btn" onclick="adj('r_거실',1,'add')">+1만</button>
-          <button class="adj-btn" onclick="adj('r_거실',10,'pct')">+10%</button>
-        </div>
-      </div>
-      <div class="field">
-        <label>안방</label>
-        <input type="number" id="r_안방" value="30">
-        <div class="adj-btns">
-          <button class="adj-btn minus" onclick="adj('r_안방',-10,'pct')">-10%</button>
-          <button class="adj-btn minus" onclick="adj('r_안방',-1,'add')">-1만</button>
-          <button class="adj-btn" onclick="adj('r_안방',1,'add')">+1만</button>
-          <button class="adj-btn" onclick="adj('r_안방',10,'pct')">+10%</button>
-        </div>
-      </div>
-      <div class="field">
-        <label>작은방</label>
-        <input type="number" id="r_작은방" value="20">
-        <div class="adj-btns">
-          <button class="adj-btn minus" onclick="adj('r_작은방',-10,'pct')">-10%</button>
-          <button class="adj-btn minus" onclick="adj('r_작은방',-1,'add')">-1만</button>
-          <button class="adj-btn" onclick="adj('r_작은방',1,'add')">+1만</button>
-          <button class="adj-btn" onclick="adj('r_작은방',10,'pct')">+10%</button>
-        </div>
-      </div>
-      <div class="field">
-        <label>주방</label>
-        <input type="number" id="r_주방" value="25">
-        <div class="adj-btns">
-          <button class="adj-btn minus" onclick="adj('r_주방',-10,'pct')">-10%</button>
-          <button class="adj-btn minus" onclick="adj('r_주방',-1,'add')">-1만</button>
-          <button class="adj-btn" onclick="adj('r_주방',1,'add')">+1만</button>
-          <button class="adj-btn" onclick="adj('r_주방',10,'pct')">+10%</button>
-        </div>
-      </div>
-      <div class="field">
-        <label>드레스룸</label>
-        <input type="number" id="r_드레스룸" value="20">
-        <div class="adj-btns">
-          <button class="adj-btn minus" onclick="adj('r_드레스룸',-10,'pct')">-10%</button>
-          <button class="adj-btn minus" onclick="adj('r_드레스룸',-1,'add')">-1만</button>
-          <button class="adj-btn" onclick="adj('r_드레스룸',1,'add')">+1만</button>
-          <button class="adj-btn" onclick="adj('r_드레스룸',10,'pct')">+10%</button>
-        </div>
-      </div>
-      <div class="field">
-        <label>기타</label>
-        <input type="number" id="r_기타" value="30">
-        <div class="adj-btns">
-          <button class="adj-btn minus" onclick="adj('r_기타',-10,'pct')">-10%</button>
-          <button class="adj-btn minus" onclick="adj('r_기타',-1,'add')">-1만</button>
-          <button class="adj-btn" onclick="adj('r_기타',1,'add')">+1만</button>
-          <button class="adj-btn" onclick="adj('r_기타',10,'pct')">+10%</button>
-        </div>
-      </div>
-    </div>
-    <div style="margin-top:14px; border-top:1px solid #2a3a5e; padding-top:14px;">
-      <div style="color:#7a8aaa; font-size:12px; margin-bottom:8px;">전체 일괄 조정</div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="adj-btn minus" style="flex:none; padding:7px 14px;" onclick="adjAll('rooms',-10,'pct')">전체 -10%</button>
-        <button class="adj-btn minus" style="flex:none; padding:7px 14px;" onclick="adjAll('rooms',-1,'add')">전체 -1만</button>
-        <button class="adj-btn" style="flex:none; padding:7px 14px;" onclick="adjAll('rooms',1,'add')">전체 +1만</button>
-        <button class="adj-btn" style="flex:none; padding:7px 14px;" onclick="adjAll('rooms',10,'pct')">전체 +10%</button>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('sokji',this)">속지 원단</button>
+    <button class="tab-btn" onclick="switchTab('ammak',this)">암막 원단</button>
+    <button class="tab-btn" onclick="switchTab('nabi',this)">나비주름 원단</button>
+    <button class="tab-btn" onclick="switchTab('blind',this)">블라인드 원단</button>
+    <button class="tab-btn" onclick="switchTab('fees',this)">설치비</button>
+    <button class="tab-btn" onclick="switchTab('shop',this)">샵 정보</button>
+  </div>
+
+  <!-- 속지 원단 -->
+  <div class="tab-panel active" id="panel-sokji">
+    <div class="card">
+      <h2>속지커튼 원단 (야드당 가격)</h2>
+      <div id="list-sokji"></div>
+      <button class="btn-add-fabric" onclick="addFabric('sokji')">+ 원단 추가</button>
+      <div class="bulk-row">
+        <span>전체 일괄 조정</span>
+        <button class="btn-bulk minus" onclick="bulkAdj('sokji',-10,'pct')">-10%</button>
+        <button class="btn-bulk minus" onclick="bulkAdj('sokji',-1000,'add')">-1천</button>
+        <button class="btn-bulk" onclick="bulkAdj('sokji',1000,'add')">+1천</button>
+        <button class="btn-bulk" onclick="bulkAdj('sokji',10,'pct')">+10%</button>
       </div>
     </div>
   </div>
 
-  <!-- 스타일 계수 -->
-  <div class="section">
-    <h2>🪟 스타일별 계수</h2>
-    <div class="grid">
-      <div class="field">
-        <label>암막커튼</label>
-        <input type="number" step="0.01" id="s_암막커튼" value="1.3">
-        <div class="adj-btns">
-          <button class="adj-btn minus" onclick="adj('s_암막커튼',-10,'pct')">-10%</button>
-          <button class="adj-btn minus" onclick="adj('s_암막커튼',-0.1,'add')">-0.1</button>
-          <button class="adj-btn" onclick="adj('s_암막커튼',0.1,'add')">+0.1</button>
-          <button class="adj-btn" onclick="adj('s_암막커튼',10,'pct')">+10%</button>
-        </div>
-      </div>
-      <div class="field">
-        <label>쉬폰커튼</label>
-        <input type="number" step="0.01" id="s_쉬폰커튼" value="1.0">
-        <div class="adj-btns">
-          <button class="adj-btn minus" onclick="adj('s_쉬폰커튼',-10,'pct')">-10%</button>
-          <button class="adj-btn minus" onclick="adj('s_쉬폰커튼',-0.1,'add')">-0.1</button>
-          <button class="adj-btn" onclick="adj('s_쉬폰커튼',0.1,'add')">+0.1</button>
-          <button class="adj-btn" onclick="adj('s_쉬폰커튼',10,'pct')">+10%</button>
-        </div>
+  <!-- 암막 원단 -->
+  <div class="tab-panel" id="panel-ammak">
+    <div class="card">
+      <h2>암막커튼 원단 (폭당 가격)</h2>
+      <div id="list-ammak"></div>
+      <button class="btn-add-fabric" onclick="addFabric('ammak')">+ 원단 추가</button>
+      <div class="bulk-row">
+        <span>전체 일괄 조정</span>
+        <button class="btn-bulk minus" onclick="bulkAdj('ammak',-10,'pct')">-10%</button>
+        <button class="btn-bulk minus" onclick="bulkAdj('ammak',-1000,'add')">-1천</button>
+        <button class="btn-bulk" onclick="bulkAdj('ammak',1000,'add')">+1천</button>
+        <button class="btn-bulk" onclick="bulkAdj('ammak',10,'pct')">+10%</button>
       </div>
     </div>
   </div>
 
-  <!-- 평수 계수 -->
-  <div class="section">
-    <h2>📐 평수별 계수</h2>
-    <div class="grid">
-      <div class="field">
-        <label>20평 이하</label>
-        <input type="number" step="0.1" id="sz_20평 이하" value="1.0">
-      </div>
-      <div class="field">
-        <label>30평대</label>
-        <input type="number" step="0.1" id="sz_30평대" value="1.2">
-      </div>
-      <div class="field">
-        <label>40평대</label>
-        <input type="number" step="0.1" id="sz_40평대" value="1.5">
-      </div>
-      <div class="field">
-        <label>50평 이상</label>
-        <input type="number" step="0.1" id="sz_50평 이상" value="1.8">
+  <!-- 나비 원단 -->
+  <div class="tab-panel" id="panel-nabi">
+    <div class="card">
+      <h2>나비주름 원단 (폭당 가격)</h2>
+      <div id="list-nabi"></div>
+      <button class="btn-add-fabric" onclick="addFabric('nabi')">+ 원단 추가</button>
+      <div class="bulk-row">
+        <span>전체 일괄 조정</span>
+        <button class="btn-bulk minus" onclick="bulkAdj('nabi',-10,'pct')">-10%</button>
+        <button class="btn-bulk minus" onclick="bulkAdj('nabi',-1000,'add')">-1천</button>
+        <button class="btn-bulk" onclick="bulkAdj('nabi',1000,'add')">+1천</button>
+        <button class="btn-bulk" onclick="bulkAdj('nabi',10,'pct')">+10%</button>
       </div>
     </div>
   </div>
 
-  <!-- 견적 범위 -->
-  <div class="section">
-    <h2>📊 견적 범위 설정 (%)</h2>
-    <div class="grid">
-      <div class="field">
-        <label>하한 (예: 10 → -10%)</label>
-        <input type="number" id="rangeLow" value="10">
-        <div class="unit">% 낮게</div>
-      </div>
-      <div class="field">
-        <label>상한 (예: 10 → +10%)</label>
-        <input type="number" id="rangeHigh" value="10">
-        <div class="unit">% 높게</div>
-      </div>
+  <!-- 블라인드 원단 -->
+  <div class="tab-panel" id="panel-blind">
+    <div id="blind-cards"></div>
+  </div>
+
+  <!-- 설치비 -->
+  <div class="tab-panel" id="panel-fees">
+    <div class="card">
+      <h2>속지커튼 설치비</h2>
+      <div id="sokji-fees"></div>
     </div>
-    <div class="worker-note">
-      ⚠️ <strong>주의:</strong> 아래 단가/계수를 수정하면 Cloudflare Worker 코드도 같이 수정해야 실제 계산에 반영돼요.<br>
-      이 페이지는 수정할 값을 정리해두는 용도로 활용하세요.
+    <div class="card">
+      <h2>암막/나비주름 설치비 (폭수 기준)</h2>
+      <div id="ammak-fees"></div>
     </div>
   </div>
 
-  <!-- 비밀번호 변경 -->
-  <div class="section">
-    <h2>🔑 비밀번호 변경</h2>
-    <div class="pw-grid">
-      <div class="field">
-        <label>새 비밀번호</label>
-        <input type="password" id="newPw" placeholder="새 비밀번호">
-      </div>
-      <div class="field">
-        <label>비밀번호 확인</label>
-        <input type="password" id="newPwConfirm" placeholder="다시 입력">
-      </div>
+  <!-- 샵 정보 -->
+  <div class="tab-panel" id="panel-shop">
+    <div class="card">
+      <h2>샵 정보</h2>
+      <div class="shop-field"><label>상호명</label><input type="text" id="shop-name"></div>
+      <div class="shop-field"><label>전화번호</label><input type="text" id="shop-phone"></div>
+      <div class="shop-field"><label>은행</label><input type="text" id="shop-bank"></div>
+      <div class="shop-field"><label>계좌번호</label><input type="text" id="shop-account"></div>
+      <div class="shop-field"><label>예금주</label><input type="text" id="shop-holder"></div>
     </div>
-    <button class="save-btn" style="background:#4a6fa5; margin-top:0;" onclick="changePw()">비밀번호 변경</button>
-    <div class="save-msg" id="pwMsg">✅ 비밀번호가 변경됐어요!</div>
+    <div class="card">
+      <h2>비밀번호 변경</h2>
+      <div class="pw-row">
+        <div class="shop-field"><label>새 비밀번호</label><input type="password" id="newPw" placeholder="새 비밀번호"></div>
+        <div class="shop-field"><label>확인</label><input type="password" id="newPwConfirm" placeholder="다시 입력"></div>
+      </div>
+      <button class="btn-add-fabric" style="border-style:solid;border-color:#4f8ef7;color:#4f8ef7;" onclick="changePw()">비밀번호 변경</button>
+    </div>
   </div>
-
-  <button class="save-btn" onclick="saveAll()">💾 전체 저장</button>
-  <div class="save-msg" id="saveMsg">✅ 저장됐어요! Worker 코드도 업데이트해 주세요.</div>
 </div>
+
+<div class="toast" id="toast"></div>
 
 <script>
-  // 가격 조정 함수
-  function adj(id, val, type) {
-    const el = document.getElementById(id);
-    let cur = parseFloat(el.value) || 0;
-    if (type === 'pct') {
-      cur = Math.round(cur * (1 + val / 100) * 100) / 100;
-    } else {
-      cur = Math.round((cur + val) * 100) / 100;
+// ─── DEFAULT (계산기와 동일) ───────────────────────────────────
+const DEFAULT = {
+  sokji:{
+    fabrics:[
+      {name:'기본속지A', price:10500},
+      {name:'고급속지B', price:15000}
+    ],
+    fees:[
+      {minW:0,    maxW:2398,  fee:70000},
+      {minW:2399, maxW:4800,  fee:80000},
+      {minW:4801, maxW:99999, fee:90000}
+    ]
+  },
+  ammak:{
+    fabrics:[
+      {name:'기본암막', price:30000},
+      {name:'고급암막', price:45000}
+    ],
+    widthFees:[
+      {minW:0,    maxW:1000, panels:1, fee:60000},
+      {minW:1001, maxW:2000, panels:2, fee:70000},
+      {minW:2001, maxW:3000, panels:3, fee:70000},
+      {minW:3001, maxW:4000, panels:4, fee:80000},
+      {minW:4001, maxW:5000, panels:5, fee:80000},
+      {minW:5001, maxW:6000, panels:6, fee:90000},
+      {minW:6001, maxW:7000, panels:7, fee:100000},
+      {minW:7001, maxW:8000, panels:8, fee:100000}
+    ]
+  },
+  nabi:{
+    fabrics:[
+      {name:'기본나비', price:20000},
+      {name:'고급나비', price:30000}
+    ]
+  },
+  blind:{
+    fabrics:{
+      '롤스크린':                 [{name:'기본롤', price:15000}],
+      '콤비블라인드':             [{name:'기본콤비', price:20000}],
+      '트리플블라인드':           [{name:'기본트리플', price:25000}],
+      '허니콤블라인드':           [{name:'기본허니콤', price:30000}],
+      '창세계알루미늄블라인드':   [{name:'기본알루미늄', price:18000}],
+      '하나데코알루미늄블라인드': [{name:'기본알루미늄', price:18000}],
+      '우드블라인드':             [{name:'기본우드', price:35000}],
+      '로만쉐이드':               [{name:'로만쉐이드', price:0}]
     }
-    if (cur < 0) cur = 0;
-    el.value = cur;
-  }
+  },
+  shop:{ name:'퓨어커튼', phone:'010-5679-1185', bank:'국민은행', account:'674702-04-180330', holder:'문정현' }
+};
 
-  const ROOM_IDS = ['r_거실','r_안방','r_작은방','r_주방','r_드레스룸','r_기타'];
-  const STYLE_IDS = ['s_암막커튼','s_쉬폰커튼'];
+let C, ADMIN_PW;
 
-  function adjAll(group, val, type) {
-    const ids = group === 'rooms' ? ROOM_IDS : STYLE_IDS;
-    ids.forEach(id => adj(id, val, type));
-  }
+function deepCopy(x){ return JSON.parse(JSON.stringify(x)); }
 
-  // 저장된 비밀번호 불러오기 (없으면 기본값 1234)
-  let ADMIN_PW = localStorage.getItem('admin_pw') || '1234';
+function loadC(){
+  ADMIN_PW = localStorage.getItem('admin_pw') || '1234';
+  try{ C = JSON.parse(localStorage.getItem('curtainCfg')); }
+  catch(e){ C = null; }
+  if(!C){ C = deepCopy(DEFAULT); return; }
+  // 누락 필드 채우기
+  if(!C.sokji)  C.sokji  = deepCopy(DEFAULT.sokji);
+  if(!C.ammak)  C.ammak  = deepCopy(DEFAULT.ammak);
+  if(!C.nabi)   C.nabi   = deepCopy(DEFAULT.nabi);
+  if(!C.blind)  C.blind  = deepCopy(DEFAULT.blind);
+  if(!C.shop)   C.shop   = deepCopy(DEFAULT.shop);
+  if(!C.blind.fabrics) C.blind.fabrics = deepCopy(DEFAULT.blind.fabrics);
+  if(!C.sokji.fees)    C.sokji.fees    = deepCopy(DEFAULT.sokji.fees);
+  if(!C.ammak.widthFees) C.ammak.widthFees = deepCopy(DEFAULT.ammak.widthFees);
+}
 
-  // 저장된 설정 불러오기
-  function loadSettings() {
-    const saved = localStorage.getItem('curtain_settings');
-    if (!saved) return;
-    const s = JSON.parse(saved);
-    if (s.rooms) {
-      Object.keys(s.rooms).forEach(k => {
-        const el = document.getElementById('r_' + k);
-        if (el) el.value = s.rooms[k];
-      });
+// ─── 렌더링 ───────────────────────────────────────────────────
+function won(n){ return Number(n).toLocaleString(); }
+
+function renderFabricList(containerId, fabrics, unitLabel){
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  fabrics.forEach((f, i) => {
+    const row = document.createElement('div');
+    row.className = 'fabric-row';
+    row.dataset.i = i;
+    row.innerHTML = `
+      <input type="text"   value="${f.name}"  placeholder="원단 이름" oninput="fabrics[${i}].name=this.value">
+      <input type="number" value="${f.price}" placeholder="가격" min="0">
+      <span class="unit-label">${unitLabel}</span>
+      <div class="adj-group">
+        <button class="btn-adj minus" onclick="adjFab(this,-10,'pct')">-10%</button>
+        <button class="btn-adj" onclick="adjFab(this,10,'pct')">+10%</button>
+      </div>
+      <button class="btn-del" onclick="delFabricRow(this,'${containerId}')">✕</button>`;
+    el.appendChild(row);
+  });
+}
+
+function adjFab(btn, val, type){
+  const row = btn.closest('.fabric-row');
+  const inp = row.querySelectorAll('input[type="number"]')[0];
+  let v = parseFloat(inp.value)||0;
+  if(type==='pct') v = Math.round(v*(1+val/100)/100)*100;
+  else v = Math.round((v+val)/100)*100;
+  if(v<0) v=0;
+  inp.value=v;
+}
+
+function delFabricRow(btn, containerId){
+  btn.closest('.fabric-row').remove();
+}
+
+function collectFabrics(containerId){
+  const rows = document.querySelectorAll(`#${containerId} .fabric-row`);
+  return Array.from(rows).map(r => ({
+    name:  r.querySelector('input[type="text"]').value.trim(),
+    price: parseInt(r.querySelector('input[type="number"]').value)||0
+  })).filter(f=>f.name);
+}
+
+function addFabric(type){
+  const map = {sokji:'list-sokji', ammak:'list-ammak', nabi:'list-nabi'};
+  const cid = map[type];
+  const el = document.getElementById(cid);
+  const i = el.querySelectorAll('.fabric-row').length;
+  const row = document.createElement('div');
+  row.className = 'fabric-row';
+  const unit = type==='sokji' ? '원/야드' : '원/폭';
+  row.innerHTML = `
+    <input type="text"   value="" placeholder="원단 이름">
+    <input type="number" value="0" placeholder="가격" min="0">
+    <span class="unit-label">${unit}</span>
+    <div class="adj-group">
+      <button class="btn-adj minus" onclick="adjFab(this,-10,'pct')">-10%</button>
+      <button class="btn-adj" onclick="adjFab(this,10,'pct')">+10%</button>
+    </div>
+    <button class="btn-del" onclick="delFabricRow(this,'${cid}')">✕</button>`;
+  el.appendChild(row);
+  row.querySelector('input[type="text"]').focus();
+}
+
+function bulkAdj(type, val, adjType){
+  const map = {sokji:'list-sokji', ammak:'list-ammak', nabi:'list-nabi'};
+  const cid = map[type] || `blind-list-${type}`;
+  const rows = document.querySelectorAll(`#${cid} .fabric-row`);
+  rows.forEach(r => {
+    const inp = r.querySelector('input[type="number"]');
+    let v = parseFloat(inp.value)||0;
+    if(adjType==='pct') v = Math.round(v*(1+val/100)/100)*100;
+    else v = Math.round((v+val)/100)*100;
+    if(v<0) v=0;
+    inp.value=v;
+  });
+}
+
+// 블라인드 렌더
+function renderBlindCards(){
+  const container = document.getElementById('blind-cards');
+  container.innerHTML='';
+  const blindTypes = Object.keys(C.blind.fabrics);
+  blindTypes.forEach(type => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const listId = `blind-list-${type.replace(/\s/g,'_')}`;
+    card.innerHTML = `<h2>${type}</h2><div id="${listId}"></div>
+      <button class="btn-add-fabric" onclick="addBlindFabric('${type}')">+ 원단 추가</button>
+      <div class="bulk-row">
+        <span>일괄 조정</span>
+        <button class="btn-bulk minus" onclick="bulkBlind('${type}',-10,'pct')">-10%</button>
+        <button class="btn-bulk" onclick="bulkBlind('${type}',10,'pct')">+10%</button>
+      </div>`;
+    container.appendChild(card);
+    const fabs = C.blind.fabrics[type]||[];
+    renderFabricList(listId, fabs, '원/폭');
+  });
+}
+
+function addBlindFabric(type){
+  const listId = `blind-list-${type.replace(/\s/g,'_')}`;
+  const el = document.getElementById(listId);
+  const row = document.createElement('div');
+  row.className = 'fabric-row';
+  row.innerHTML = `
+    <input type="text" value="" placeholder="원단 이름">
+    <input type="number" value="0" placeholder="가격" min="0">
+    <span class="unit-label">원/폭</span>
+    <div class="adj-group">
+      <button class="btn-adj minus" onclick="adjFab(this,-10,'pct')">-10%</button>
+      <button class="btn-adj" onclick="adjFab(this,10,'pct')">+10%</button>
+    </div>
+    <button class="btn-del" onclick="delFabricRow(this,'${listId}')">✕</button>`;
+  el.appendChild(row);
+  row.querySelector('input[type="text"]').focus();
+}
+
+function bulkBlind(type, val, adjType){
+  const listId = `blind-list-${type.replace(/\s/g,'_')}`;
+  const rows = document.querySelectorAll(`#${listId} .fabric-row`);
+  rows.forEach(r=>{
+    const inp = r.querySelector('input[type="number"]');
+    let v=parseFloat(inp.value)||0;
+    if(adjType==='pct') v=Math.round(v*(1+val/100)/100)*100;
+    else v=Math.round((v+val)/100)*100;
+    if(v<0)v=0;
+    inp.value=v;
+  });
+}
+
+// 설치비 렌더
+function renderFees(){
+  // 속지
+  const sf = document.getElementById('sokji-fees');
+  sf.innerHTML='';
+  C.sokji.fees.forEach((f,i)=>{
+    const row=document.createElement('div'); row.className='fee-row';
+    const rangeStr = f.maxW>=99999 ? `${f.minW.toLocaleString()}mm 이상` : `${f.minW.toLocaleString()}~${f.maxW.toLocaleString()}mm`;
+    row.innerHTML=`<span class="range">${rangeStr}</span>
+      <input type="number" value="${f.fee}" id="sf-${i}">
+      <span class="fee-unit">원</span>`;
+    sf.appendChild(row);
+  });
+  // 암막
+  const af=document.getElementById('ammak-fees');
+  af.innerHTML='';
+  C.ammak.widthFees.forEach((f,i)=>{
+    const row=document.createElement('div'); row.className='fee-row';
+    row.innerHTML=`<span class="range">${f.panels}폭</span>
+      <input type="number" value="${f.fee}" id="af-${i}">
+      <span class="fee-unit">원</span>`;
+    af.appendChild(row);
+  });
+}
+
+// 샵 정보 렌더
+function renderShop(){
+  const s=C.shop;
+  document.getElementById('shop-name').value=s.name||'';
+  document.getElementById('shop-phone').value=s.phone||'';
+  document.getElementById('shop-bank').value=s.bank||'';
+  document.getElementById('shop-account').value=s.account||'';
+  document.getElementById('shop-holder').value=s.holder||'';
+}
+
+// ─── 저장 ────────────────────────────────────────────────────
+function saveAll(){
+  // 원단 수집
+  C.sokji.fabrics  = collectFabrics('list-sokji');
+  C.ammak.fabrics  = collectFabrics('list-ammak');
+  C.nabi.fabrics   = collectFabrics('list-nabi');
+
+  // 블라인드 원단 수집
+  Object.keys(C.blind.fabrics).forEach(type=>{
+    const listId=`blind-list-${type.replace(/\s/g,'_')}`;
+    const el=document.getElementById(listId);
+    if(el){
+      C.blind.fabrics[type]=Array.from(el.querySelectorAll('.fabric-row')).map(r=>({
+        name:r.querySelector('input[type="text"]').value.trim(),
+        price:parseInt(r.querySelector('input[type="number"]').value)||0
+      })).filter(f=>f.name);
     }
-    if (s.styles) {
-      Object.keys(s.styles).forEach(k => {
-        const el = document.getElementById('s_' + k);
-        if (el) el.value = s.styles[k];
-      });
-    }
-    if (s.sizes) {
-      Object.keys(s.sizes).forEach(k => {
-        const el = document.getElementById('sz_' + k);
-        if (el) el.value = s.sizes[k];
-      });
-    }
-    if (s.rangeLow) document.getElementById('rangeLow').value = s.rangeLow;
-    if (s.rangeHigh) document.getElementById('rangeHigh').value = s.rangeHigh;
-  }
+  });
 
-  function login() {
-    const input = document.getElementById('pwInput').value;
-    if (input === ADMIN_PW) {
-      document.getElementById('loginWrap').style.display = 'none';
-      document.getElementById('adminWrap').style.display = 'block';
-      loadSettings();
-    } else {
-      document.getElementById('loginError').style.display = 'block';
-    }
-  }
+  // 설치비
+  C.sokji.fees.forEach((f,i)=>{
+    const el=document.getElementById(`sf-${i}`);
+    if(el) f.fee=parseInt(el.value)||0;
+  });
+  C.ammak.widthFees.forEach((f,i)=>{
+    const el=document.getElementById(`af-${i}`);
+    if(el) f.fee=parseInt(el.value)||0;
+  });
 
-  function logout() {
-    document.getElementById('loginWrap').style.display = 'flex';
-    document.getElementById('adminWrap').style.display = 'none';
-    document.getElementById('pwInput').value = '';
-    document.getElementById('loginError').style.display = 'none';
-  }
+  // 샵 정보
+  C.shop.name    = document.getElementById('shop-name').value.trim();
+  C.shop.phone   = document.getElementById('shop-phone').value.trim();
+  C.shop.bank    = document.getElementById('shop-bank').value.trim();
+  C.shop.account = document.getElementById('shop-account').value.trim();
+  C.shop.holder  = document.getElementById('shop-holder').value.trim();
 
-  function saveAll() {
-    const settings = {
-      rooms: {
-        '거실': document.getElementById('r_거실').value,
-        '안방': document.getElementById('r_안방').value,
-        '작은방': document.getElementById('r_작은방').value,
-        '주방': document.getElementById('r_주방').value,
-        '드레스룸': document.getElementById('r_드레스룸').value,
-        '기타': document.getElementById('r_기타').value,
-      },
-      styles: {
-        '암막커튼': document.getElementById('s_암막커튼').value,
-        '쉬폰커튼': document.getElementById('s_쉬폰커튼').value,
-      },
-      sizes: {
-        '20평 이하': document.getElementById('sz_20평 이하').value,
-        '30평대': document.getElementById('sz_30평대').value,
-        '40평대': document.getElementById('sz_40평대').value,
-        '50평 이상': document.getElementById('sz_50평 이상').value,
-      },
-      rangeLow: document.getElementById('rangeLow').value,
-      rangeHigh: document.getElementById('rangeHigh').value,
-    };
-    localStorage.setItem('curtain_settings', JSON.stringify(settings));
-    const msg = document.getElementById('saveMsg');
-    msg.style.display = 'block';
-    setTimeout(() => msg.style.display = 'none', 3000);
-  }
+  localStorage.setItem('curtainCfg', JSON.stringify(C));
+  showToast('✅ 저장됐어요! 계산기에 바로 반영됩니다.');
+}
 
-  function changePw() {
-    const np = document.getElementById('newPw').value;
-    const nc = document.getElementById('newPwConfirm').value;
-    if (!np) { alert('새 비밀번호를 입력해주세요!'); return; }
-    if (np !== nc) { alert('비밀번호가 일치하지 않아요!'); return; }
-    localStorage.setItem('admin_pw', np);
-    ADMIN_PW = np;
-    document.getElementById('newPw').value = '';
-    document.getElementById('newPwConfirm').value = '';
-    const msg = document.getElementById('pwMsg');
-    msg.style.display = 'block';
-    setTimeout(() => msg.style.display = 'none', 3000);
+// ─── UI ─────────────────────────────────────────────────────
+function switchTab(name, btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ─── 로그인 / 로그아웃 ──────────────────────────────────────
+function login(){
+  const pw=document.getElementById('pwInput').value;
+  if(pw===ADMIN_PW){
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('mainScreen').style.display='block';
+    renderAll();
+  } else {
+    document.getElementById('loginErr').style.display='block';
   }
+}
+function logout(){
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('mainScreen').style.display='none';
+  document.getElementById('pwInput').value='';
+  document.getElementById('loginErr').style.display='none';
+}
+function changePw(){
+  const np=document.getElementById('newPw').value;
+  const nc=document.getElementById('newPwConfirm').value;
+  if(!np){ showToast('새 비밀번호를 입력해주세요!'); return; }
+  if(np!==nc){ showToast('비밀번호가 일치하지 않아요!'); return; }
+  localStorage.setItem('admin_pw',np);
+  ADMIN_PW=np;
+  document.getElementById('newPw').value='';
+  document.getElementById('newPwConfirm').value='';
+  showToast('✅ 비밀번호가 변경됐어요!');
+}
+
+function renderAll(){
+  renderFabricList('list-sokji', C.sokji.fabrics, '원/야드');
+  renderFabricList('list-ammak', C.ammak.fabrics, '원/폭');
+  renderFabricList('list-nabi',  C.nabi.fabrics,  '원/폭');
+  renderBlindCards();
+  renderFees();
+  renderShop();
+}
+
+loadC();
 </script>
 </body>
 </html>
