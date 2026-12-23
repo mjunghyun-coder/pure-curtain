@@ -85,6 +85,8 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 .contract-row.deposit{color:#1a7a4a;font-weight:700}
 .contract-row.balance{color:#c0392b;font-weight:700}
 .bank-info{background:#1e3a5f;color:#fff;border-radius:8px;padding:10px 14px;margin-top:10px;font-size:13px;text-align:center;line-height:1.7}
+.sub-tab{padding:6px 16px;border:1.5px solid #c8d8ea;border-radius:20px;background:#f4f7fb;font-size:13px;font-weight:600;color:#5a7a9a;cursor:pointer;transition:all .15s;}
+.sub-tab.active{background:#1e3a5f;color:#fff;border-color:#1e3a5f;}
 .customer-inputs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .customer-inputs .form-group{flex:1;min-width:120px}
 @media print{
@@ -106,15 +108,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
   <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
 </header>
 
-<div class="tabs">
-  <button class="tab active" onclick="switchTab('sokji',this)">속지커튼</button>
-  <button class="tab" onclick="switchTab('ammak',this)">암막커튼</button>
-  <button class="tab" onclick="switchTab('nabi',this)">나비주름</button>
-  <button class="tab" onclick="switchTab('roman',this)">로만쉐이드</button>
-  <button class="tab" onclick="switchTab('blind',this)">블라인드</button>
-  <button class="tab" onclick="switchTab('rail',this)">전동레일</button>
-  <button class="tab" onclick="switchTab('parts',this)">부자재</button>
-</div>
+<div class="tabs" id="tabs-container"></div>
 
 <div class="main">
   <div class="calc-area">
@@ -194,8 +188,13 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
       <button class="btn btn-add" onclick="addQuote('sokji')">+ 견적에 추가</button>
     </div>
 
-    <!-- 암막커튼 -->
+    <!-- 겉지커튼 (암막 + 나비주름) -->
     <div class="tab-content card" id="tab-ammak">
+      <div style="display:flex;gap:6px;margin-bottom:14px;">
+        <button id="sub-btn-ammak" class="sub-tab active" onclick="switchSub('ammak')">암막커튼</button>
+        <button id="sub-btn-nabi" class="sub-tab" onclick="switchSub('nabi')">나비주름</button>
+      </div>
+      <div id="sub-ammak">
       <div class="card-title">암막커튼 견적</div>
       <div class="form-row">
         <div class="form-group">
@@ -267,10 +266,8 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
         <div class="result-row total"><span>견적금액</span><span id="a-total"></span></div>
       </div>
       <button class="btn btn-add" onclick="addQuote('ammak')">+ 견적에 추가</button>
-    </div>
-
-    <!-- 나비주름 -->
-    <div class="tab-content card" id="tab-nabi">
+      </div>
+      <div id="sub-nabi" style="display:none">
       <div class="card-title">나비주름 견적</div>
       <div class="form-row">
         <div class="form-group">
@@ -350,6 +347,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
         <div class="result-row total"><span>견적금액</span><span id="n-total"></span></div>
       </div>
       <button class="btn btn-add" onclick="addQuote('nabi')">+ 견적에 추가</button>
+      </div>
     </div>
 
     <!-- 로만쉐이드 -->
@@ -635,8 +633,19 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 </div>
 
 <script>
+// ─── TAB DEFINITIONS ─────────────────────────────────────────
+const TAB_DEFS = [
+  { key:'sokji',   label:'속지커튼',   panel:'sokji'  },
+  { key:'curtain', label:'겉지커튼',   panel:'ammak'  },
+  { key:'roman',   label:'로만쉐이드', panel:'roman'  },
+  { key:'blind',   label:'블라인드',   panel:'blind'  },
+  { key:'rail',    label:'전동레일',   panel:'rail'   },
+  { key:'parts',   label:'부자재',     panel:'parts'  },
+];
+
 // ─── DEFAULT CONFIG ───────────────────────────────────────────
 const DEFAULT = {
+  tabOrder:['sokji','curtain','roman','blind','rail','parts'],
   sokji:{
     fabrics:[
       {name:'기본속지A', price:10500},
@@ -796,6 +805,7 @@ function loadC(){
   if(!C.parts) C.parts = deepCopy(DEFAULT.parts);
   if(!C.roman) C.roman = deepCopy(DEFAULT.roman);
   if(!C.blindOrder) C.blindOrder = deepCopy(DEFAULT.blindOrder);
+  if(!C.tabOrder) C.tabOrder = deepCopy(DEFAULT.tabOrder);
   if(!C.shop) C.shop = deepCopy(DEFAULT.shop);
   // extras 항상 최신으로 강제 업데이트
   if(C.blind && DEFAULT.blind.extras) C.blind.extras = deepCopy(DEFAULT.blind.extras);
@@ -1459,6 +1469,7 @@ function renderAdmin(){
   const el=document.getElementById('admin-body');
   el.innerHTML=`
   ${admShop()}
+  ${admTabOrder()}
   ${admSokji()}
   ${admAmmak()}
   ${admNabi()}
@@ -1486,6 +1497,27 @@ function admFabricRows(key, arr, unitLabel, extraCb){
     <span class="unit">${unitLabel}</span>
     <button class="btn btn-danger" onclick="${extraCb||''}C.${key}.splice(${i},1);saveC();initAll();renderAdmin()">삭제</button>
   </div>`).join('');
+}
+
+function admTabOrder(){
+  const order = C.tabOrder || DEFAULT.tabOrder;
+  return `<div class="adm-sec">
+  <h3>탭 순서</h3>
+  ${order.map((key,i)=>{
+    const def = TAB_DEFS.find(d=>d.key===key);
+    if(!def) return '';
+    return `<div class="pi" style="justify-content:space-between;">
+      <span style="font-size:13px;font-weight:600;">${def.label}</span>
+      <div style="display:flex;gap:4px;">
+        <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveTabOrder(${i},-1)">▲</button>
+        <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveTabOrder(${i},1)">▼</button>
+      </div>
+    </div>`;
+  }).join('')}
+  </div>`;
+}
+function moveTabOrder(i,dir){
+  if(moveArr(C.tabOrder,i,dir)){ saveC(); renderTabs(); renderAdmin(); }
 }
 
 function admShop(){
@@ -1848,8 +1880,28 @@ function addPartItem(){
 }
 function esc(s){ return String(s).replace(/"/g,'&quot;'); }
 
+// ─── TAB RENDERING ───────────────────────────────────────────
+function renderTabs(){
+  const order = (C && C.tabOrder) ? C.tabOrder : DEFAULT.tabOrder;
+  const container = document.getElementById('tabs-container');
+  if(!container) return;
+  container.innerHTML = order.map(key=>{
+    const def = TAB_DEFS.find(d=>d.key===key);
+    if(!def) return '';
+    return `<button class="tab" onclick="switchTab('${def.panel}',this)">${def.label}</button>`;
+  }).join('');
+  const first = container.querySelector('.tab');
+  if(first) first.classList.add('active');
+}
+function switchSub(key){
+  document.getElementById('sub-ammak').style.display = key==='ammak'?'block':'none';
+  document.getElementById('sub-nabi').style.display = key==='nabi'?'block':'none';
+  document.getElementById('sub-btn-ammak').classList.toggle('active', key==='ammak');
+  document.getElementById('sub-btn-nabi').classList.toggle('active', key==='nabi');
+}
+
 // ─── INIT ─────────────────────────────────────────────────────
-function initAll(){ initSokji(); initAmmak(); initNabi(); initRoman(); initBlind(); initRail(); initParts(); updateShopHeader(); }
+function initAll(){ renderTabs(); initSokji(); initAmmak(); initNabi(); initRoman(); initBlind(); initRail(); initParts(); updateShopHeader(); }
 function updateShopHeader(){
   const el = document.getElementById('shop-name-header');
   if(el) el.textContent = (C.shop&&C.shop.name) || '커튼 견적 계산기';
