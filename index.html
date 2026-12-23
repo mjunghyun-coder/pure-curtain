@@ -1463,6 +1463,7 @@ function renderAdmin(){
   ${admAmmak()}
   ${admNabi()}
   ${admBlind()}
+  ${admRoman()}
   ${admRail()}
   ${admParts()}
   <div class="adm-sec">
@@ -1520,6 +1521,8 @@ function admSokji(){
   <h3>속지커튼 원단 목록</h3>
   ${C.sokji.fabrics.map((f,i)=>`
   <div class="pi">
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveSokjiFab(${i},-1)">▲</button>
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveSokjiFab(${i},1)">▼</button>
     <input type="text" value="${esc(f.name)}" onchange="C.sokji.fabrics[${i}].name=this.value;saveC();initSokji()">
     <input type="number" value="${f.price}" onchange="C.sokji.fabrics[${i}].price=+this.value||0;saveC();initSokji()">
     <span class="unit">원/야드</span>
@@ -1561,6 +1564,8 @@ function admAmmak(){
   <h3>암막커튼 원단 목록</h3>
   ${C.ammak.fabrics.map((f,i)=>`
   <div class="pi">
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveAmmakFab(${i},-1)">▲</button>
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveAmmakFab(${i},1)">▼</button>
     <input type="text" value="${esc(f.name)}" onchange="C.ammak.fabrics[${i}].name=this.value;saveC();initAmmak()">
     <input type="number" value="${f.price}" onchange="C.ammak.fabrics[${i}].price=+this.value||0;saveC();initAmmak()">
     <span class="unit">원/폭</span>
@@ -1614,6 +1619,8 @@ function admNabi(){
   <h3>나비주름 원단 목록</h3>
   ${C.nabi.fabrics.map((f,i)=>`
   <div class="pi">
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveNabiFab(${i},-1)">▲</button>
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveNabiFab(${i},1)">▼</button>
     <input type="text" value="${esc(f.name)}" onchange="C.nabi.fabrics[${i}].name=this.value;saveC();initNabi()">
     <input type="number" value="${f.price}" onchange="C.nabi.fabrics[${i}].price=+this.value||0;saveC();initNabi()">
     <span class="unit">원/폭</span>
@@ -1651,6 +1658,8 @@ function admBlind(){
   <h4>${type}</h4>
   ${C.blind.fabrics[type].map((f,i)=>`
   <div class="pi">
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveBlindFab('${type}',${i},-1)">▲</button>
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveBlindFab('${type}',${i},1)">▼</button>
     <input type="text" value="${esc(f.name)}" onchange="C.blind.fabrics['${type}'][${i}].name=this.value;saveC();updateBlindFabric()">
     <input type="number" value="${f.price}" onchange="C.blind.fabrics['${type}'][${i}].price=+this.value||0;saveC();updateBlindFabric()">
     <span class="unit">원/회배</span>
@@ -1686,12 +1695,85 @@ function moveBlindOrder(i, dir){
   [arr[i], arr[j]] = [arr[j], arr[i]];
   saveC(); updateBlindSelect(); renderAdmin();
 }
+function moveArr(arr,i,dir){ const j=i+dir; if(j<0||j>=arr.length) return false; [arr[i],arr[j]]=[arr[j],arr[i]]; return true; }
+function moveSokjiFab(i,d){ if(moveArr(C.sokji.fabrics,i,d)){saveC();initSokji();renderAdmin();} }
+function moveAmmakFab(i,d){ if(moveArr(C.ammak.fabrics,i,d)){saveC();initAmmak();renderAdmin();} }
+function moveNabiFab(i,d){ if(moveArr(C.nabi.fabrics,i,d)){saveC();initNabi();renderAdmin();} }
+function moveBlindFab(type,i,d){ if(moveArr(C.blind.fabrics[type],i,d)){saveC();updateBlindFabric();renderAdmin();} }
+function moveRomanFab(i,d){ if(moveArr(C.roman.fabrics,i,d)){saveC();initRoman();renderAdmin();} }
 function addBlindFab(type){
   const n=document.getElementById(`nb-${type}-name`).value.trim();
   const p=+document.getElementById(`nb-${type}-price`).value;
   if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
   if(!C.blind.fabrics[type]) C.blind.fabrics[type]=[];
   C.blind.fabrics[type].push({name:n,price:p}); saveC(); updateBlindFabric(); renderAdmin();
+}
+
+function admRoman(){
+  if(!C.roman) C.roman = deepCopy(DEFAULT.roman);
+  const rm = C.roman;
+  return `<div class="adm-sec">
+  <h3>로만쉐이드 원단 목록</h3>
+  ${rm.fabrics.map((f,i)=>`
+  <div class="pi">
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveRomanFab(${i},-1)">▲</button>
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveRomanFab(${i},1)">▼</button>
+    <input type="text" value="${esc(f.name)}" onchange="C.roman.fabrics[${i}].name=this.value;saveC();initRoman()">
+    <input type="number" value="${f.price}" onchange="C.roman.fabrics[${i}].price=+this.value||0;saveC();initRoman()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.roman.fabrics.splice(${i},1);saveC();initRoman();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="nrm-name" placeholder="원단명">
+    <input type="number" id="nrm-price" placeholder="기본가">
+    <button class="btn btn-primary" onclick="addRomanFab()">추가</button>
+  </div>
+  <h3 style="margin-top:12px">로만쉐이드 가격 규칙</h3>
+  <div class="pi" style="flex-wrap:wrap;gap:6px;">
+    <span class="unit">기준가로</span><input type="number" value="${rm.baseW}" style="width:70px" onchange="C.roman.baseW=+this.value||0;saveC()"><span class="unit">cm</span>
+    <span class="unit">가로단계</span><input type="number" value="${rm.wStep}" style="width:70px" onchange="C.roman.wStep=+this.value||0;saveC()"><span class="unit">cm마다</span>
+    <input type="number" value="${rm.wPrice}" style="width:80px" onchange="C.roman.wPrice=+this.value||0;saveC()"><span class="unit">원</span>
+  </div>
+  <div class="pi" style="flex-wrap:wrap;gap:6px;">
+    <span class="unit">기준세로</span><input type="number" value="${rm.baseH}" style="width:70px" onchange="C.roman.baseH=+this.value||0;saveC()"><span class="unit">cm</span>
+    <span class="unit">세로단계</span><input type="number" value="${rm.hStep}" style="width:70px" onchange="C.roman.hStep=+this.value||0;saveC()"><span class="unit">cm마다</span>
+    <input type="number" value="${rm.hPrice}" style="width:80px" onchange="C.roman.hPrice=+this.value||0;saveC()"><span class="unit">원</span>
+  </div>
+  <div class="pi" style="flex-wrap:wrap;gap:6px;">
+    <span class="unit">콤비줄</span><input type="number" value="${rm.comboPrice}" style="width:80px" onchange="C.roman.comboPrice=+this.value||0;saveC()"><span class="unit">원</span>
+  </div>
+  <h3 style="margin-top:12px">로만쉐이드 설치비 (가로 기준)</h3>
+  ${rm.fees.map((f,i)=>`
+  <div class="pi" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" value="${f.minW}" placeholder="최소(cm)" style="width:80px" onchange="C.roman.fees[${i}].minW=+this.value||0;saveC()">
+    <span class="unit">~</span>
+    <input type="number" value="${f.maxW===999?'':f.maxW}" placeholder="최대(cm)" style="width:80px" onchange="C.roman.fees[${i}].maxW=+this.value||999;saveC()">
+    <input type="number" value="${f.fee}" placeholder="설치비" style="width:90px" onchange="C.roman.fees[${i}].fee=+this.value||0;saveC()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.roman.fees.splice(${i},1);saveC();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" id="nrmf-minw" placeholder="최소(cm)" style="width:80px">
+    <input type="number" id="nrmf-maxw" placeholder="최대(cm)" style="width:80px">
+    <input type="number" id="nrmf-fee" placeholder="설치비" style="width:90px">
+    <button class="btn btn-primary" onclick="addRomanFee()">추가</button>
+  </div>
+  </div>`;
+}
+function addRomanFab(){
+  const n=document.getElementById('nrm-name').value.trim();
+  const p=+document.getElementById('nrm-price').value;
+  if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
+  if(!C.roman.fabrics) C.roman.fabrics=[];
+  C.roman.fabrics.push({name:n,price:p}); saveC(); initRoman(); renderAdmin();
+}
+function addRomanFee(){
+  const minW=+document.getElementById('nrmf-minw').value||0;
+  const maxW=+document.getElementById('nrmf-maxw').value||999;
+  const fee=+document.getElementById('nrmf-fee').value||0;
+  if(!fee){ alert('설치비를 입력하세요'); return; }
+  if(!C.roman.fees) C.roman.fees=[];
+  C.roman.fees.push({minW,maxW,fee}); saveC(); renderAdmin();
 }
 
 function admRail(){
