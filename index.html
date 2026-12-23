@@ -1928,7 +1928,12 @@ function renderTabs(){
     return `<button class="tab" onclick="switchTab('${def.panel}',this)">${def.label}</button>`;
   }).join('');
   const first = container.querySelector('.tab');
-  if(first) first.classList.add('active');
+  if(first){
+    const firstKey = order[0];
+    const firstDef = TAB_DEFS.find(d=>d.key===firstKey);
+    if(firstDef) switchTab(firstDef.panel, first);
+    else first.classList.add('active');
+  }
 }
 function switchSub(key){
   document.getElementById('sub-ammak').style.display = key==='ammak'?'block':'none';
