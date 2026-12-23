@@ -556,6 +556,14 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
             <label>계약일</label>
             <input type="date" id="cust-date" oninput="updateContract()">
           </div>
+          <div class="form-group" style="flex:1 1 100%">
+            <label>연락처</label>
+            <input type="tel" id="cust-phone" placeholder="010-0000-0000" oninput="updateContract()">
+          </div>
+          <div class="form-group" style="flex:1 1 100%">
+            <label>배송지/시공주소</label>
+            <input type="text" id="cust-addr" placeholder="주소 입력" oninput="updateContract()">
+          </div>
         </div>
         <!-- 부가세 / 할인 옵션 -->
         <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;" class="no-print">
@@ -970,53 +978,82 @@ function generateQuoteImage(){
   const balance = total - deposit;
   const custName = document.getElementById('cust-name')?.value || '';
   const custDate = document.getElementById('cust-date')?.value || '';
+  const custPhone = document.getElementById('cust-phone')?.value || '';
+  const custAddr = document.getElementById('cust-addr')?.value || '';
   const dateStr = custDate ? custDate.replace(/-/g,'.') : new Date().toLocaleDateString('ko-KR');
 
   // 견적서 임시 div 생성
   const div = document.createElement('div');
-  div.style.cssText = 'position:fixed;left:-9999px;top:0;width:600px;background:#fff;font-family:Malgun Gothic,sans-serif;padding:0;';
+  div.style.cssText = 'position:fixed;left:-9999px;top:0;width:480px;background:#f4f7fb;font-family:Malgun Gothic,sans-serif;padding:0;';
   div.innerHTML = `
-    <div style="background:#1e3a5f;padding:28px 30px 20px;color:#fff;">
-      <div style="font-size:22px;font-weight:900;letter-spacing:1px;margin-bottom:4px;">${C.shop.name}</div>
-      <div style="font-size:12px;opacity:0.75;">커튼 · 블라인드 전문</div>
-      <div style="font-size:13px;margin-top:10px;opacity:0.9;">📞 ${C.shop.phone}</div>
-    </div>
-    <div style="background:#f4f7fb;padding:16px 30px;border-bottom:2px solid #dde5f0;display:flex;justify-content:space-between;align-items:center;">
-      <div style="font-size:18px;font-weight:800;color:#1e3a5f;">견 적 서</div>
-      <div style="font-size:12.5px;color:#555;">${dateStr}</div>
-    </div>
-    ${custName ? `<div style="padding:12px 30px;background:#eaf0f9;font-size:13.5px;color:#1e3a5f;font-weight:700;">고객명: ${custName}</div>` : ''}
-    <div style="padding:20px 30px;">
-      <div style="font-size:12px;font-weight:700;color:#888;margin-bottom:10px;letter-spacing:0.5px;">견적 내역</div>
-      ${quotes.map((q,i)=>`
-        <div style="background:#fff;border:1px solid #e0e7f0;border-radius:8px;padding:13px 16px;margin-bottom:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <div style="font-weight:700;font-size:13.5px;color:#1e3a5f;">${q.name}</div>
-            <div style="font-weight:800;font-size:14px;color:#1a7a4a;">${won(q.price)}</div>
-          </div>
+  <div style="background:#1e3a5f;padding:22px 20px 18px;text-align:center;">
+    <div style="color:#fff;font-size:19px;font-weight:900;letter-spacing:3px;">커튼 블라인드 견적서</div>
+    <div style="color:rgba(255,255,255,.65);font-size:11.5px;margin-top:4px;">${C.shop.name}</div>
+  </div>
 
-        </div>`).join('')}
+  <div style="background:#fff;margin:12px 12px 8px;border-radius:10px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.08);">
+    <div style="font-size:10.5px;font-weight:700;color:#aaa;margin-bottom:9px;letter-spacing:.5px;">고객 정보</div>
+    ${custName ? `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f3f3f3;"><span style="color:#888;font-size:12px;">고객명</span><span style="font-weight:700;font-size:12px;">${custName}</span></div>` : ''}
+    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f3f3f3;"><span style="color:#888;font-size:12px;">계약일</span><span style="font-size:12px;">${dateStr}</span></div>
+    ${custPhone ? `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f3f3f3;"><span style="color:#888;font-size:12px;">연락처</span><span style="font-size:12px;">${custPhone}</span></div>` : ''}
+    ${custAddr ? `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:5px 0;border-bottom:1px solid #f3f3f3;"><span style="color:#888;font-size:12px;white-space:nowrap;">배송지</span><span style="font-size:11.5px;text-align:right;max-width:290px;line-height:1.5;">${custAddr}</span></div>` : ''}
+    <div style="display:flex;justify-content:space-between;padding:5px 0;"><span style="color:#888;font-size:12px;">담당자</span><span style="font-size:12px;">${C.shop.holder||''} · ${C.shop.phone||''}</span></div>
+  </div>
+
+  <div style="margin:0 12px 8px;">
+    <div style="font-size:10.5px;font-weight:700;color:#aaa;margin-bottom:8px;letter-spacing:.5px;">견적 내역 (${quotes.length}건)</div>
+    ${quotes.map((q,i)=>{
+      const parts = q.name.split(' / ');
+      const location = parts[0] || '';
+      const productName = parts.slice(1,3).join(' ') || parts[0];
+      const handleMatch = q.name.match(/양개|편개/);
+      const handle = handleMatch ? handleMatch[0] : '';
+      return `<div style="background:#fff;border-radius:10px;padding:12px 14px;margin-bottom:7px;box-shadow:0 1px 4px rgba(0,0,0,.08);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="background:#e8f0fb;color:#1e3a5f;font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;">${i+1}</span>
+            ${location?`<span style="font-size:11.5px;color:#555;font-weight:600;">${location}</span>`:''}
+          </div>
+          ${handle?`<span style="background:#f5a623;color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;">${handle}</span>`:''}
+        </div>
+        <div style="font-weight:700;font-size:13px;color:#1e3a5f;margin-bottom:3px;">${productName}</div>
+        ${q.detail?`<div style="font-size:11px;color:#999;">${q.detail}</div>`:''}
+      </div>`;
+    }).join('')}
+  </div>
+
+  <div style="margin:0 12px 8px;background:#1e3a5f;border-radius:10px;padding:16px 18px;color:#fff;">
+    <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:900;margin-bottom:10px;">
+      <span>총액</span><span>${won(total)}</span>
     </div>
-    <div style="margin:0 30px;background:#1e3a5f;border-radius:8px;padding:14px 18px;">
-      <div style="display:flex;justify-content:space-between;color:#fff;font-weight:800;font-size:15px;">
-        <span>총액</span><span>${won(total)}</span>
-      </div>
-      <div style="height:1px;background:rgba(255,255,255,0.2);margin:10px 0;"></div>
-      <div style="display:flex;justify-content:space-between;color:#7ecfa0;font-size:13.5px;margin-bottom:6px;">
-        <span>계약금</span><span>${won(deposit)}</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;color:#f4a7a7;font-size:13.5px;">
-        <span>잔금</span><span>${won(balance)}</span>
-      </div>
+    <div style="height:1px;background:rgba(255,255,255,.18);margin-bottom:10px;"></div>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px;color:rgba(255,255,255,.75);">
+      <span>계약금 (45%)</span><span>${won(deposit)}</span>
     </div>
-    <div style="margin:12px 30px;background:#f4f7fb;border:1px solid #dde5f0;border-radius:8px;padding:13px 18px;text-align:center;">
-      <div style="font-size:11.5px;color:#888;margin-bottom:4px;">입금 계좌</div>
-      <div style="font-size:14px;font-weight:800;color:#1e3a5f;">${C.shop.bank} ${C.shop.account}</div>
-      <div style="font-size:13px;color:#555;margin-top:2px;">예금주: ${C.shop.holder}</div>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;color:rgba(255,255,255,.75);">
+      <span>잔금</span><span>${won(balance)}</span>
     </div>
-    <div style="margin:0 30px 24px;background:#fff3cd;border:1px solid #ffd86e;border-radius:8px;padding:10px 14px;text-align:center;">
-      <div style="font-size:11.5px;color:#856404;">⚠ 계약금 입금 후 주문 제작시 변경 및 취소가 불가능합니다.</div>
+  </div>
+
+  <div style="margin:0 12px 8px;background:#fff;border-radius:10px;padding:12px 16px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.08);">
+    <div style="font-size:11px;color:#aaa;margin-bottom:4px;">입금 계좌</div>
+    <div style="font-size:14px;font-weight:800;color:#1e3a5f;">${C.shop.bank||''} ${C.shop.account||''}</div>
+    <div style="font-size:12px;color:#666;margin-top:3px;">예금주: ${C.shop.holder||''}</div>
+  </div>
+
+  <div style="margin:0 12px 8px;background:#fff;border-radius:10px;padding:12px 16px;box-shadow:0 1px 4px rgba(0,0,0,.08);">
+    <div style="font-size:10.5px;font-weight:700;color:#555;margin-bottom:8px;">AS 제외사항</div>
+    <div style="font-size:10px;color:#666;line-height:1.75;">
+      <span style="font-weight:700;color:#444;">커튼 </span>· 원단 특성상 미세한 잡사·실밥·구김 / 제작 치수 미세 오차 / 조명에 따른 색상 차이<br>
+      <span style="font-weight:700;color:#444;">블라인드 </span>· 운송 중 경미한 긁힘·눌림 / 하단바·커버 미세 변형 / 대형 사이즈 블라인드 미세 울음<br>
+      <span style="font-weight:700;color:#444;">공통 </span>· 고객 부주의·외부 충격·임의 분해로 인한 손상 / 경미한 외관 사항<br>
+      <span style="font-size:9.5px;color:#aaa;">※ 기능상 하자 또는 시공상 명백한 하자는 제외사항에 해당하지 않습니다.</span>
     </div>
+  </div>
+
+  <div style="margin:0 12px 20px;text-align:center;font-size:11.5px;font-weight:700;color:#1e3a5f;background:#e8f0fb;border-radius:8px;padding:12px 14px;line-height:1.5;">
+    잔금은 제품 설치 및 시공 완료 후<br>당일 지급을 원칙으로 합니다.
+  </div>
   `;
   document.body.appendChild(div);
 
