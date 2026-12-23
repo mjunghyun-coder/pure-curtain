@@ -994,7 +994,7 @@ function quoteRow(q){
   let title = q.kind || parts.shift() || '부자재';
   if(title.startsWith('전동레일 - ')){ parts.unshift(title.slice(7)); title = '전동레일'; }
   const spec = [...new Set([...parts, ...extras])].filter(x=>x && x!=='출장비').map(x=>x.replace(/\+/g,' · ')).join(' · ');
-  return {location, title, spec, size};
+  return {location, title, spec, size, price:q.price};
 }
 async function generateQuoteImage(){
   const total = quotes.reduce((s,q)=>s+q.price,0);
@@ -1017,7 +1017,10 @@ async function generateQuoteImage(){
         <div style="font-size:18px;font-weight:700;color:#1b2430;line-height:1.4;">${t(r.title)}</div>
         ${r.spec?`<div style="font-size:15px;color:#5d6877;line-height:1.5;margin-top:2px;">${t(r.spec)}</div>`:''}
       </div>
-      <div style="flex-shrink:0;font-size:17px;font-weight:600;color:#1b2430;line-height:1.5;white-space:nowrap;">${r.size}</div>
+      <div style="flex-shrink:0;text-align:right;white-space:nowrap;">
+        <div style="font-size:18px;font-weight:700;color:#1b2430;line-height:1.4;">${won(r.price)}</div>
+        <div style="font-size:15px;color:#5d6877;line-height:1.5;margin-top:2px;">${r.size}</div>
+      </div>
     </div>`;
   const asRow = (k,v) => `<div style="display:flex;padding:5px 0;font-size:14px;line-height:1.6;"><div style="width:76px;flex-shrink:0;font-weight:700;color:#3c4654;">${k}</div><div style="flex:1;color:#5d6877;">${v}</div></div>`;
 
