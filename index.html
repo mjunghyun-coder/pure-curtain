@@ -99,6 +99,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 }
 @media(max-width:800px){.main{flex-direction:column}.sidebar{width:100%}}
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css" media="print" onload="this.media='all'">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 <body>
@@ -968,112 +969,130 @@ function sendSMS(){
 
 계약금 입금 후 주문 제작되며
 변경 및 취소가 불가능합니다.`;
-  generateQuoteImage();
-  setTimeout(()=>{ window.location.href = 'sms:?body='+encodeURIComponent(msg); }, 1500);
+  generateQuoteImage().then(()=>{ window.location.href = 'sms:?body='+encodeURIComponent(msg); });
 }
 
-function generateQuoteImage(){
+const QUOTE_FONT = "Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif";
+function quoteRow(q){
+  const parts = q.name.split(' / ');
+  const locations = new Set([...document.querySelectorAll('select[id$="-location"] option')].map(o=>o.value).filter(Boolean));
+  const location = locations.has(parts[0]) ? parts.shift() : '';
+  const detail = q.detail||'';
+  const curtain = detail.match(/가로 ([\d,]+)mm/);
+  const boxed = detail.match(/^([\d.]+)×([\d.]+)cm/);
+  const qty = detail.match(/× (\d+)개/);
+  let size = '', extras = [];
+  if(curtain){
+    const h = detail.match(/기장([\d.]+)cm/);
+    const w = +curtain[1].replace(/,/g,'')/10;
+    size = h ? `${w} × ${h[1]}cm` : `가로 ${w}cm`;
+  } else if(boxed){
+    const typed = detail.match(/입력([\d.]+)/);
+    size = `${boxed[1]} × ${typed?typed[1]:boxed[2]}cm`;
+    extras = detail.split(' · ').slice(1).filter(x=>!x.startsWith('회배')).flatMap(x=>x.split(', '));
+  } else if(qty) size = `${qty[1]}개`;
+  let title = q.kind || parts.shift() || '부자재';
+  if(title.startsWith('전동레일 - ')){ parts.unshift(title.slice(7)); title = '전동레일'; }
+  const spec = [...new Set([...parts, ...extras])].filter(x=>x && x!=='출장비').map(x=>x.replace(/\+/g,' · ')).join(' · ');
+  return {location, title, spec, size};
+}
+async function generateQuoteImage(){
   const total = quotes.reduce((s,q)=>s+q.price,0);
   const deposit = Math.floor(total*0.45/10000)*10000;
   const balance = total - deposit;
-  const custName = document.getElementById('cust-name')?.value || '';
-  const custDate = document.getElementById('cust-date')?.value || '';
-  const custPhone = document.getElementById('cust-phone')?.value || '';
-  const custAddr = document.getElementById('cust-addr')?.value || '';
-  const dateStr = custDate ? custDate.replace(/-/g,'.') : new Date().toLocaleDateString('ko-KR');
+  const val = id => (document.getElementById(id)?.value||'').trim();
+  const t = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const custName = val('cust-name'), custPhone = val('cust-phone'), custAddr = val('cust-addr'), custDate = val('cust-date');
+  const now = new Date();
+  const two = n => ('0'+n).slice(-2);
+  const dateStr = custDate ? custDate.replace(/-/g,'.') : `${now.getFullYear()}.${two(now.getMonth()+1)}.${two(now.getDate())}`;
 
-  const locations = new Set([...document.querySelectorAll('select[id$="-location"] option')].map(o=>o.value).filter(Boolean));
+  const groups = new Map();
+  quotes.map(quoteRow).forEach(r=>{ if(!groups.has(r.location)) groups.set(r.location,[]); groups.get(r.location).push(r); });
+  const ordered = [...groups].sort((a,b)=>(a[0]===''?1:0)-(b[0]===''?1:0));
 
-  // 견적서 임시 div 생성
+  const info = (k,v) => v ? `<div style="display:flex;padding:5px 0;font-size:16px;line-height:1.5;"><div style="width:76px;flex-shrink:0;color:#7b8594;">${k}</div><div style="flex:1;color:#1b2430;font-weight:500;">${t(v)}</div></div>` : '';
+  const item = (r,i) => `<div style="display:flex;padding:13px 0;${i?'border-top:1px solid #e8ebef;':''}">
+      <div style="flex:1;padding-right:14px;">
+        <div style="font-size:18px;font-weight:700;color:#1b2430;line-height:1.4;">${t(r.title)}</div>
+        ${r.spec?`<div style="font-size:15px;color:#5d6877;line-height:1.5;margin-top:2px;">${t(r.spec)}</div>`:''}
+      </div>
+      <div style="flex-shrink:0;font-size:17px;font-weight:600;color:#1b2430;line-height:1.5;white-space:nowrap;">${r.size}</div>
+    </div>`;
+  const asRow = (k,v) => `<div style="display:flex;padding:5px 0;font-size:14px;line-height:1.6;"><div style="width:76px;flex-shrink:0;font-weight:700;color:#3c4654;">${k}</div><div style="flex:1;color:#5d6877;">${v}</div></div>`;
+
   const div = document.createElement('div');
-  div.style.cssText = 'position:fixed;left:-9999px;top:0;width:480px;background:#f4f7fb;font-family:Malgun Gothic,sans-serif;padding:0;';
+  div.style.cssText = `position:fixed;left:-9999px;top:0;width:480px;background:#fff;color:#1b2430;font-family:${QUOTE_FONT};word-break:keep-all;overflow-wrap:break-word;`;
   div.innerHTML = `
-  <div style="background:#1e3a5f;padding:22px 20px 18px;text-align:center;">
-    <div style="color:#fff;font-size:19px;font-weight:900;letter-spacing:3px;">커튼 블라인드 견적서</div>
-    <div style="color:rgba(255,255,255,.65);font-size:11.5px;margin-top:4px;">${C.shop.name}</div>
-  </div>
-
-  <div style="background:#fff;margin:12px 12px 8px;border-radius:10px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.08);">
-    <div style="font-size:10.5px;font-weight:700;color:#aaa;margin-bottom:9px;letter-spacing:.5px;">고객 정보</div>
-    ${custName ? `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f3f3f3;"><span style="color:#888;font-size:12px;">고객명</span><span style="font-weight:700;font-size:12px;">${custName}</span></div>` : ''}
-    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f3f3f3;"><span style="color:#888;font-size:12px;">계약일</span><span style="font-size:12px;">${dateStr}</span></div>
-    ${custPhone ? `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f3f3f3;"><span style="color:#888;font-size:12px;">연락처</span><span style="font-size:12px;">${custPhone}</span></div>` : ''}
-    ${custAddr ? `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:5px 0;border-bottom:1px solid #f3f3f3;"><span style="color:#888;font-size:12px;white-space:nowrap;">배송지</span><span style="font-size:11.5px;text-align:right;max-width:290px;line-height:1.5;">${custAddr}</span></div>` : ''}
-    <div style="display:flex;justify-content:space-between;padding:5px 0;"><span style="color:#888;font-size:12px;">담당자</span><span style="font-size:12px;">${C.shop.holder||''} · ${C.shop.phone||''}</span></div>
-  </div>
-
-  <div style="margin:0 12px 8px;">
-    <div style="font-size:10.5px;font-weight:700;color:#aaa;margin-bottom:8px;letter-spacing:.5px;">견적 내역 (${quotes.length}건)</div>
-    ${quotes.map((q,i)=>{
-      const parts = q.name.split(' / ');
-      const location = locations.has(parts[0]) ? parts.shift() : '';
-      const handleMatch = q.name.match(/양개|편개/);
-      const handle = handleMatch ? handleMatch[0] : '';
-      const productName = parts.filter(x=>x!==handle && x!=='출장비').join(' · ');
-      const detail = (q.detail||'').replace(/단가 [\d,]+원 × /,'수량 ');
-      return `<div style="background:#fff;border-radius:10px;padding:12px 14px;margin-bottom:7px;box-shadow:0 1px 4px rgba(0,0,0,.08);">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-          <div style="display:flex;align-items:center;gap:6px;">
-            <span style="background:#e8f0fb;color:#1e3a5f;font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;">${i+1}</span>
-            ${location?`<span style="font-size:11.5px;color:#555;font-weight:600;">${location}</span>`:''}
-          </div>
-          ${handle?`<span style="background:#f5a623;color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;">${handle}</span>`:''}
-        </div>
-        <div style="font-weight:700;font-size:13px;color:#1e3a5f;margin-bottom:3px;">${productName}</div>
-        ${detail?`<div style="font-size:11px;color:#999;">${detail}</div>`:''}
-      </div>`;
-    }).join('')}
-  </div>
-
-  <div style="margin:0 12px 8px;background:#1e3a5f;border-radius:10px;padding:16px 18px;color:#fff;">
-    <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:900;margin-bottom:10px;">
-      <span>총액</span><span>${won(total)}</span>
+  <div style="padding:34px 28px 22px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+      <div style="font-size:34px;font-weight:800;color:#1e3a5f;line-height:1.2;">견적서</div>
+      <div style="font-size:17px;font-weight:700;color:#1e3a5f;line-height:1.7;">${t(C.shop.name)}</div>
     </div>
-    <div style="height:1px;background:rgba(255,255,255,.18);margin-bottom:10px;"></div>
-    <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px;color:rgba(255,255,255,.75);">
-      <span>계약금 (45%)</span><span>${won(deposit)}</span>
-    </div>
-    <div style="display:flex;justify-content:space-between;font-size:12.5px;color:rgba(255,255,255,.75);">
-      <span>잔금</span><span>${won(balance)}</span>
-    </div>
+    <div style="height:3px;background:#1e3a5f;margin:14px 0 14px;"></div>
+    ${info('고객명', custName && custName+' 님')}
+    ${info('계약일', dateStr)}
+    ${info('연락처', custPhone)}
+    ${info('시공주소', custAddr)}
   </div>
 
-  <div style="margin:0 12px 8px;background:#fff;border-radius:10px;padding:12px 16px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.08);">
-    <div style="font-size:11px;color:#aaa;margin-bottom:4px;">입금 계좌</div>
-    <div style="font-size:14px;font-weight:800;color:#1e3a5f;">${C.shop.bank||''} ${C.shop.account||''}</div>
-    <div style="font-size:12px;color:#666;margin-top:3px;">예금주: ${C.shop.holder||''}</div>
+  <div style="padding:0 28px 26px;">
+    ${ordered.map(([loc,rows])=>`
+      ${loc||ordered.length>1?`<div style="background:#eef3f9;color:#1e3a5f;font-size:16px;font-weight:700;line-height:1.5;padding:7px 12px;margin:10px 0 2px;">${t(loc)||'기타'}</div>`:'<div style="border-top:1px solid #cfd6df;"></div>'}
+      <div style="padding:0 12px;">${rows.map(item).join('')}</div>`).join('')}
   </div>
 
-  <div style="margin:0 12px 8px;background:#fff;border-radius:10px;padding:12px 16px;box-shadow:0 1px 4px rgba(0,0,0,.08);">
-    <div style="font-size:10.5px;font-weight:700;color:#555;margin-bottom:8px;">AS 제외사항</div>
-    <div style="font-size:10px;color:#666;line-height:1.75;">
-      <span style="font-weight:700;color:#444;">커튼 </span>· 원단 특성상 미세한 잡사·실밥·구김 / 제작 치수 미세 오차 / 조명에 따른 색상 차이<br>
-      <span style="font-weight:700;color:#444;">블라인드 </span>· 운송 중 경미한 긁힘·눌림 / 하단바·커버 미세 변형 / 대형 사이즈 블라인드 미세 울음<br>
-      <span style="font-weight:700;color:#444;">공통 </span>· 고객 부주의·외부 충격·임의 분해로 인한 손상 / 경미한 외관 사항<br>
-      <span style="font-size:9.5px;color:#aaa;">※ 기능상 하자 또는 시공상 명백한 하자는 제외사항에 해당하지 않습니다.</span>
+  <div style="background:#1e3a5f;color:#fff;padding:24px 28px 26px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-size:19px;font-weight:600;">총액</div>
+      <div style="font-size:34px;font-weight:800;line-height:1.2;">${won(total)}</div>
     </div>
+    <div style="height:1px;background:#4a6385;margin:16px 0 12px;"></div>
+    <div style="display:flex;justify-content:space-between;font-size:18px;line-height:1.8;"><div>계약금</div><div style="font-weight:700;">${won(deposit)}</div></div>
+    <div style="display:flex;justify-content:space-between;font-size:18px;line-height:1.8;"><div>잔금</div><div style="font-weight:700;">${won(balance)}</div></div>
+    <div style="font-size:14px;line-height:1.6;color:#d3deeb;margin-top:8px;">잔금은 제품 설치 및 시공 완료 후 당일 지급을 원칙으로 합니다.</div>
   </div>
 
-  <div style="margin:0 12px 20px;text-align:center;font-size:11.5px;font-weight:700;color:#1e3a5f;background:#e8f0fb;border-radius:8px;padding:12px 14px;line-height:1.5;">
-    잔금은 제품 설치 및 시공 완료 후<br>당일 지급을 원칙으로 합니다.
+  <div style="padding:22px 28px;border-bottom:1px solid #e8ebef;">
+    <div style="font-size:15px;color:#7b8594;line-height:1.5;">입금 계좌</div>
+    <div style="font-size:21px;font-weight:700;line-height:1.5;">${t(C.shop.bank)} ${t(C.shop.account)}</div>
+    <div style="font-size:16px;color:#3c4654;line-height:1.5;">예금주 ${t(C.shop.holder)}</div>
   </div>
-  `;
+
+  <div style="padding:20px 28px;border-bottom:1px solid #e8ebef;">
+    <div style="font-size:16px;font-weight:700;line-height:1.5;margin-bottom:4px;">AS 제외사항</div>
+    ${asRow('커튼','원단 특성상 미세한 잡사·실밥·구김, 제작 치수 미세 오차, 조명에 따른 색상 차이')}
+    ${asRow('블라인드','운송 중 경미한 긁힘·눌림, 하단바·커버 미세 변형, 대형 사이즈 블라인드 미세 울음')}
+    ${asRow('공통','고객 부주의·외부 충격·임의 분해로 인한 손상, 경미한 외관 사항')}
+    <div style="font-size:14px;line-height:1.6;color:#3c4654;margin-top:6px;">기능상 하자 또는 시공상 명백한 하자는 제외사항에 해당하지 않습니다.</div>
+  </div>
+
+  <div style="padding:20px 28px 30px;display:flex;justify-content:space-between;font-size:16px;line-height:1.5;">
+    <div style="color:#7b8594;">담당자</div>
+    <div style="font-weight:600;">${t(C.shop.holder)} ${t(C.shop.phone)}</div>
+  </div>`;
   document.body.appendChild(div);
 
-  html2canvas(div, {scale:2, useCORS:true, backgroundColor:'#ffffff'}).then(canvas=>{
-    document.body.removeChild(div);
-    canvas.toBlob(blob=>{
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      const now = new Date();
-      const stamp = now.getFullYear().toString().slice(2) + ('0'+(now.getMonth()+1)).slice(-2) + ('0'+now.getDate()).slice(-2) + ('0'+now.getHours()).slice(-2) + ('0'+now.getMinutes()).slice(-2);
-      a.download = '퓨어커튼_견적서_' + stamp + '.png';
-      a.click();
-      setTimeout(()=>URL.revokeObjectURL(url), 1000);
-      alert('견적서 이미지가 저장되었습니다!\n갤러리에서 확인 후 문자로 전송해 주세요 😊');
-    }, 'image/png');
-  });
+  try{
+    // 글꼴 다운로드가 느리거나 실패하면 휴대폰 기본 글꼴로 진행
+    await Promise.race([
+      Promise.all([500,600,700,800,400].map(w=>document.fonts.load(`${w} 16px Pretendard`, div.textContent))).catch(()=>{}),
+      new Promise(r=>setTimeout(r,3000))
+    ]);
+    const canvas = await html2canvas(div, {scale:2.5, useCORS:true, backgroundColor:'#ffffff'});
+    const blob = await new Promise(r=>canvas.toBlob(r,'image/png'));
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '퓨어커튼_견적서_' + now.getFullYear().toString().slice(2) + two(now.getMonth()+1) + two(now.getDate()) + two(now.getHours()) + two(now.getMinutes()) + '.png';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    alert('견적서 이미지가 저장되었습니다!\n갤러리에서 확인 후 문자로 전송해 주세요 😊');
+  } catch(e){
+    alert('견적서 이미지를 만들지 못했습니다. 인터넷 연결을 확인해 주세요.');
+  } finally {
+    div.remove();
+  }
 }
 
 // ─── 속지커튼 ────────────────────────────────────────────────
@@ -1460,7 +1479,8 @@ function makeParts(){
 function addQuote(t){
   const makers={sokji:makeSokji, ammak:makeAmmak, nabi:makeNabi, roman:makeRoman, blind:makeBlind, rail:makeRail, parts:makeParts};
   const q=makers[t]();
-  if(q){ quotes.push(q); renderQuotes(); }
+  const kind={sokji:'속지커튼', ammak:'겉지커튼', nabi:'겉지커튼'}[t];
+  if(q){ if(kind) q.kind=kind; quotes.push(q); renderQuotes(); }
 }
 
 // ─── ADMIN PANEL ─────────────────────────────────────────────
