@@ -115,7 +115,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 #addr-layer{display:none;position:fixed;inset:0;background:#fff;z-index:1100;flex-direction:column}
 #addr-layer.open{display:flex}
 #addr-frame{flex:1;min-height:0}
-#addr-frame p{padding:40px 20px;text-align:center;font-size:15px;color:#555}
+#addr-frame iframe{width:100%;height:100%;border:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css" media="print" onload="this.media='all'">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -962,42 +962,25 @@ function updateContract(){
 function removeQuote(i){ quotes.splice(i,1); renderQuotes(); }
 function clearAll(){ if(confirm('모든 항목을 삭제하겠습니까?')){ quotes=[]; renderQuotes(); saveQuotes(); } }
 function pushQuote(q){ if(q){ quotes.push(q); renderQuotes(); } }
-let postcodeScript;
-function loadPostcode(){
-  return postcodeScript ||= new Promise((ok,fail)=>{
-    const el = document.createElement('script');
-    el.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
-    el.onload = ok;
-    el.onerror = ()=>{ postcodeScript = null; el.remove(); fail(); };
-    document.head.appendChild(el);
-  });
-}
+const ADDR_PAGE = 'https://purecurtain.pages.dev/addr.html';
 function closeAddrSearch(){
   document.getElementById('addr-layer').classList.remove('open');
   document.getElementById('addr-frame').innerHTML = '';
 }
-async function openAddrSearch(){
-  const layer = document.getElementById('addr-layer'), frame = document.getElementById('addr-frame');
-  frame.innerHTML = '<p>주소 검색을 불러오는 중입니다.</p>';
-  layer.classList.add('open');
-  try{ await loadPostcode(); }
-  catch(e){ closeAddrSearch(); alert('주소 검색을 열지 못했습니다. 인터넷 연결을 확인하거나 주소를 직접 입력해 주세요.'); return; }
-  if(!layer.classList.contains('open')) return;
-  frame.innerHTML = '';
-  new daum.Postcode({
-    width:'100%', height:'100%',
-    oncomplete(d){
-      const base = d.userSelectedType==='J' ? (d.jibunAddress||d.autoJibunAddress) : (d.roadAddress||d.autoRoadAddress);
-      const input = document.getElementById('cust-addr');
-      input.value = [base||d.address, d.buildingName].filter(Boolean).join(' ') + ' ';
-      closeAddrSearch();
-      updateContract();
-      input.focus();
-      input.setSelectionRange(input.value.length, input.value.length);
-      input.scrollLeft = input.scrollWidth;
-    }
-  }).embed(frame);
+function openAddrSearch(){
+  document.getElementById('addr-frame').innerHTML = `<iframe src="${ADDR_PAGE}" title="주소 검색"></iframe>`;
+  document.getElementById('addr-layer').classList.add('open');
 }
+addEventListener('message', e=>{
+  if(e.origin !== new URL(ADDR_PAGE).origin || e.data?.type !== 'curtain-addr') return;
+  const input = document.getElementById('cust-addr');
+  input.value = e.data.address + ' ';
+  closeAddrSearch();
+  updateContract();
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+  input.scrollLeft = input.scrollWidth;
+});
 function sendSMS(){
   if(!quotes.length){ alert('견적 항목이 없습니다.'); return; }
   const {total, deposit, balance} = quoteTotals();

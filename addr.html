@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>주소 검색</title>
+<style>html,body,#box{margin:0;height:100%}</style>
+</head>
+<body>
+<div id="box"></div>
+<script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+<script>
+new kakao.Postcode({
+  width:'100%', height:'100%',
+  oncomplete(d){
+    const base = d.userSelectedType==='J' ? (d.jibunAddress||d.autoJibunAddress) : (d.roadAddress||d.autoRoadAddress);
+    // 폰에 저장한 파일은 출처가 null이라 '*'로만 받을 수 있음
+    parent.postMessage({type:'curtain-addr', address:[base||d.address, d.buildingName].filter(Boolean).join(' ')}, '*');
+  }
+}).embed(document.getElementById('box'));
+</script>
+</body>
+</html>
