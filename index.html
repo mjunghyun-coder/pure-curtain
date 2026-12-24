@@ -26,7 +26,7 @@ header h1{font-size:19px;letter-spacing:-0.3px}
 .form-group{flex:1;min-width:120px;margin-bottom:0}
 .form-group.full{flex:100%}
 label{display:block;font-size:12px;color:#555;margin-bottom:4px;font-weight:600}
-input[type=number],input[type=text],input[type=tel],select{width:100%;padding:8px 11px;border:1.5px solid #d8dde5;border-radius:6px;font-size:13.5px;font-family:inherit;transition:border-color .2s}
+input[type=number],input[type=text],select{width:100%;padding:8px 11px;border:1.5px solid #d8dde5;border-radius:6px;font-size:13.5px;font-family:inherit;transition:border-color .2s}
 input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px rgba(30,58,95,.1)}
 .result-box{background:#f4f7fb;border-radius:8px;padding:14px 16px;margin-top:14px;border:1px solid #dde5f0}
 .result-row{display:flex;justify-content:space-between;padding:5px 0;font-size:13.5px;color:#444}
@@ -572,12 +572,8 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
             <input type="date" id="cust-date" oninput="updateContract()">
           </div>
           <div class="form-group" style="flex:1 1 100%">
-            <label>연락처</label>
-            <input type="tel" id="cust-phone" placeholder="010-0000-0000" oninput="updateContract()">
-          </div>
-          <div class="form-group" style="flex:1 1 100%">
             <label>배송지/시공주소</label>
-            <input type="text" id="cust-addr" placeholder="주소 입력" oninput="updateContract()">
+            <input type="text" id="cust-addr" placeholder="비워두면 견적서에 안 나옵니다" oninput="updateContract()">
           </div>
         </div>
         <!-- 부가세 / 할인 옵션 -->
@@ -1001,7 +997,7 @@ async function generateQuoteImage(){
   const {vat, disc, total, deposit, balance} = quoteTotals();
   const val = id => (document.getElementById(id)?.value||'').trim();
   const t = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const custName = val('cust-name'), custPhone = val('cust-phone'), custAddr = val('cust-addr'), custDate = val('cust-date');
+  const custName = val('cust-name'), custAddr = val('cust-addr'), custDate = val('cust-date');
   const now = new Date();
   const two = n => ('0'+n).slice(-2);
   const dateStr = custDate ? custDate.replace(/-/g,'.') : `${now.getFullYear()}.${two(now.getMonth()+1)}.${two(now.getDate())}`;
@@ -1053,7 +1049,6 @@ async function generateQuoteImage(){
   <div style="padding:30px 26px 24px;">
     ${heading('계약 정보')}
     ${line('계약일', dateStr)}
-    ${line('연락처', t(custPhone))}
     ${line('시공주소', t(custAddr))}
     ${line('담당자', t(C.shop.holder)+' '+t(C.shop.phone))}
   </div>
