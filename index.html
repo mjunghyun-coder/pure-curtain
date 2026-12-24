@@ -1009,58 +1009,58 @@ async function generateQuoteImage(){
   const ordered = [...groups].sort((a,b)=>(a[0]===''?1:0)-(b[0]===''?1:0));
 
   const gap = '<div style="height:12px;background:#f2f4f6;"></div>';
-  const heading = v => `<div style="font-size:20px;font-weight:700;line-height:1.4;margin-bottom:12px;">${v}</div>`;
-  const line = (k,v) => v ? `<div style="display:flex;justify-content:space-between;padding:7px 0;font-size:16px;line-height:1.5;"><div style="flex-shrink:0;width:90px;color:#6b7684;">${k}</div><div style="flex:1;text-align:right;font-weight:500;color:#333d4b;">${v}</div></div>` : '';
+  const heading = v => `<div style="font-size:24px;font-weight:700;line-height:1.4;margin-bottom:12px;">${v}</div>`;
+  const line = (k,v) => v ? `<div style="display:flex;justify-content:space-between;padding:7px 0;font-size:18px;line-height:1.5;"><div style="flex-shrink:0;width:90px;color:#4e5968;">${k}</div><div style="flex:1;text-align:right;font-weight:600;color:#191f28;">${v}</div></div>` : '';
   const item = r => `<div style="display:flex;padding:9px 0;">
       <div style="flex:1;padding-right:16px;">
-        <div style="font-size:18px;font-weight:600;line-height:1.45;">${t(r.title)}</div>
-        ${r.spec?`<div style="font-size:15px;color:#6b7684;line-height:1.5;margin-top:1px;">${t(r.spec)}</div>`:''}
+        <div style="font-size:21px;font-weight:700;line-height:1.45;">${t(r.title)}</div>
+        ${r.spec?`<div style="font-size:18px;color:#4e5968;line-height:1.5;margin-top:1px;">${t(r.spec)}</div>`:''}
       </div>
-      <div style="flex-shrink:0;font-size:18px;font-weight:600;line-height:1.45;white-space:nowrap;">${won(r.price)}</div>
+      <div style="flex-shrink:0;font-size:21px;font-weight:700;line-height:1.45;white-space:nowrap;">${won(r.price)}</div>
     </div>`;
-  const asRow = (k,v) => `<div style="display:flex;padding:4px 0;"><div style="width:72px;flex-shrink:0;font-weight:600;color:#4e5968;">${k}</div><div style="flex:1;">${v}</div></div>`;
+  const asRow = (k,v) => `<div style="display:flex;padding:4px 0;"><div style="width:88px;flex-shrink:0;font-weight:700;color:#191f28;">${k}</div><div style="flex:1;">${v}</div></div>`;
   const totalNote = [vat?'부가세 포함':'', disc?`${won(disc)} 할인 적용`:''].filter(Boolean).join(', ');
 
   const div = document.createElement('div');
   div.style.cssText = `position:fixed;left:-9999px;top:0;width:480px;background:#fff;color:#191f28;font-family:${QUOTE_FONT};word-break:keep-all;overflow-wrap:break-word;`;
   div.innerHTML = `
-  <div style="padding:36px 28px 34px;">
-    <div style="font-size:16px;font-weight:600;color:#6b7684;line-height:1.5;">${t(C.shop.name)}</div>
-    <div style="font-size:23px;font-weight:700;line-height:1.45;margin-top:22px;">${custName?t(custName)+'님 견적서':'견적서'}</div>
-    <div style="font-size:42px;font-weight:800;line-height:1.3;margin-top:2px;">${won(total)}</div>
-    ${totalNote?`<div style="font-size:16px;color:#6b7684;line-height:1.5;margin-top:4px;">${totalNote}</div>`:''}
+  <div style="padding:36px 26px 34px;">
+    <div style="font-size:18px;font-weight:700;color:#4e5968;line-height:1.5;">${t(C.shop.name)}</div>
+    <div style="font-size:26px;font-weight:700;line-height:1.45;margin-top:22px;">${custName?t(custName)+'님 견적서':'견적서'}</div>
+    <div style="font-size:50px;font-weight:800;line-height:1.3;margin-top:2px;">${won(total)}</div>
+    ${totalNote?`<div style="font-size:18px;color:#4e5968;line-height:1.5;margin-top:4px;">${totalNote}</div>`:''}
   </div>
   ${gap}
-  <div style="padding:28px 28px 22px;">
+  <div style="padding:30px 26px 22px;">
     ${ordered.map(([loc,rows],i)=>`<div style="${i?'margin-top:20px;':''}">
-      ${loc||ordered.length>1?`<div style="font-size:15px;font-weight:600;color:#8b95a1;line-height:1.5;margin-bottom:2px;">${t(loc)||'기타'}</div>`:''}
+      ${loc||ordered.length>1?`<div style="font-size:18px;font-weight:700;color:#4e5968;line-height:1.5;margin-bottom:2px;">${t(loc)||'기타'}</div>`:''}
       ${rows.map(item).join('')}</div>`).join('')}
   </div>
   ${gap}
-  <div style="padding:28px 28px 26px;">
+  <div style="padding:30px 26px 26px;">
     ${heading('결제 안내')}
-    <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:600;line-height:1.5;padding:6px 0;"><div>계약금</div><div style="font-weight:700;color:#3182f6;">${won(deposit)}</div></div>
-    <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:600;line-height:1.5;padding:6px 0;"><div>잔금</div><div>${won(balance)}</div></div>
+    <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;line-height:1.5;padding:6px 0;"><div>계약금</div><div style="font-weight:700;color:#1b64da;">${won(deposit)}</div></div>
+    <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;line-height:1.5;padding:6px 0;"><div>잔금</div><div>${won(balance)}</div></div>
     <div style="background:#f2f4f6;border-radius:14px;padding:16px 18px;margin-top:14px;">
-      <div style="font-size:19px;font-weight:700;line-height:1.5;">${t(C.shop.bank)} ${t(C.shop.account)}</div>
-      <div style="font-size:15px;color:#6b7684;line-height:1.5;">예금주 ${t(C.shop.holder)}</div>
+      <div style="font-size:22px;font-weight:700;line-height:1.5;">${t(C.shop.bank)} ${t(C.shop.account)}</div>
+      <div style="font-size:18px;color:#4e5968;line-height:1.5;">예금주 ${t(C.shop.holder)}</div>
     </div>
-    <div style="font-size:15px;color:#6b7684;line-height:1.6;margin-top:14px;">잔금은 제품 설치 및 시공 완료 후 당일 지급을 원칙으로 합니다.</div>
+    <div style="font-size:18px;color:#4e5968;line-height:1.6;margin-top:14px;">잔금은 제품 설치 및 시공 완료 후<br>당일 지급을 원칙으로 합니다.</div>
   </div>
   ${gap}
-  <div style="padding:28px 28px 24px;">
+  <div style="padding:30px 26px 24px;">
     ${heading('계약 정보')}
     ${line('계약일', dateStr)}
     ${line('연락처', t(custPhone))}
     ${line('시공주소', t(custAddr))}
     ${line('담당자', t(C.shop.holder)+' '+t(C.shop.phone))}
   </div>
-  <div style="background:#f2f4f6;padding:24px 28px 32px;font-size:14px;line-height:1.6;color:#6b7684;">
-    <div style="font-size:15px;font-weight:600;color:#4e5968;margin-bottom:6px;">AS 제외사항</div>
+  <div style="background:#f2f4f6;padding:24px 26px 32px;font-size:17px;line-height:1.6;color:#4e5968;">
+    <div style="font-size:18px;font-weight:700;color:#4e5968;margin-bottom:6px;">AS 제외사항</div>
     ${asRow('커튼','원단 특성상 미세한 잡사·실밥·구김, 제작 치수 미세 오차, 조명에 따른 색상 차이')}
     ${asRow('블라인드','운송 중 경미한 긁힘·눌림, 하단바·커버 미세 변형, 대형 사이즈 블라인드 미세 울음')}
     ${asRow('공통','고객 부주의·외부 충격·임의 분해로 인한 손상, 경미한 외관 사항')}
-    <div style="margin-top:8px;">기능상 하자 또는 시공상 명백한 하자는 제외사항에 해당하지 않습니다.</div>
+    <div style="margin-top:8px;">기능상 하자 또는 시공상 명백한 하자는<br>제외사항에 해당하지 않습니다.</div>
   </div>`;
   document.body.appendChild(div);
 
