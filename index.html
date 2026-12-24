@@ -990,9 +990,11 @@ function quoteRow(q){
   const extras = /^[\d.]+×[\d.]+cm/.test(detail) ? detail.split(' · ').slice(1).filter(x=>!x.startsWith('회배')).flatMap(x=>x.split(', ')) : [];
   const qty = detail.match(/× (\d+)개/);
   if(qty) extras.push(`${qty[1]}개`);
-  let title = q.kind || parts.shift() || '부자재';
-  if(title.startsWith('전동레일 - ')){ parts.unshift(title.slice(7)); title = '전동레일'; }
-  const spec = [...new Set([...parts, ...extras])].filter(x=>x && x!=='출장비' && !/^\d+폭$/.test(x)).map(x=>x.replace(/\+/g,', ')).join(', ');
+  let title = parts.shift() || '';
+  if(title === '로만쉐이드' && parts.length) title = parts.shift();
+  else if(C.blind.fabrics[title] && parts.length){ const type = title; title = parts.shift(); parts.unshift(type); }
+  title = title.replace(/^전동레일 - /,'') || q.kind || '부자재';
+  const spec = [...new Set([...parts, ...extras])].filter(x=>x && x!==title && x!=='출장비' && !/^\d+폭$/.test(x)).map(x=>x.replace(/\+/g,', ')).join(', ');
   return {location, title, spec, price:q.price};
 }
 async function generateQuoteImage(){
