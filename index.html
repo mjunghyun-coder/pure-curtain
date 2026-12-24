@@ -98,6 +98,20 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
   .no-print{display:none!important}
 }
 @media(max-width:800px){.main{flex-direction:column}.sidebar{width:100%}}
+.adj-bar{background:#f4f7fb;border:1px solid #dde5f0;border-radius:7px;padding:10px;margin-bottom:10px}
+.adj-bar label{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;cursor:pointer}
+.adj-bar input[type=checkbox],.adj-check{width:18px;height:18px;flex-shrink:0;cursor:pointer}
+.adj-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.adj-btns .btn{padding:9px 2px;font-size:13px}
+.adj-btns .btn:disabled{opacity:.4;cursor:default}
+.adj-undo{width:100%;margin-top:6px;padding:8px;font-size:12.5px}
+@media(max-width:480px){
+  .pi.fab{flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #eee;margin-bottom:10px}
+  .pi.fab input[type=text]{order:-1;flex:1 1 calc(100% - 30px)}
+  .pi.fab .adj-check{order:-2}
+  .pi.fab input[type=number]{flex:1;min-width:0}
+  .pi.fab .btn-secondary{padding:7px 11px!important}
+}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css" media="print" onload="this.media='all'">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -891,25 +905,22 @@ function renderQuotes(){
   saveQuotes();
 }
 function round5000(n){ return Math.round(n/5000)*5000; }
+function quoteTotals(){
+  const subtotal = quotes.reduce((s,q)=>s+q.price,0);
+  const vat = document.getElementById('vat-toggle')?.checked ? Math.round(subtotal*0.1) : 0;
+  const disc = document.getElementById('discount-toggle')?.checked ? quotes.length*5000 : 0;
+  const total = round5000(subtotal + vat - disc);
+  const deposit = Math.floor(total*0.45/10000)*10000;
+  return {subtotal, vat, disc, total, deposit, balance: total-deposit, adjust: total-(subtotal+vat-disc)};
+}
 function updateContract(){
   const name = document.getElementById('cust-name')?.value || '';
   const date = document.getElementById('cust-date')?.value || '';
-  const subtotal = quotes.reduce((s,q)=>s+q.price,0);
+  const {subtotal, vat:vatAmt, total, deposit, balance} = quoteTotals();
   const useVat = document.getElementById('vat-toggle')?.checked;
   const useDisc = document.getElementById('discount-toggle')?.checked;
-
-  // 할인: 항목 개수 × 5,000원
   const discCount = quotes.length;
   const discAmt = discCount * 5000;
-
-  // 부가세
-  const vatAmt = useVat ? Math.round(subtotal * 0.1) : 0;
-
-  // 최종금액 (5,000원 단위 반올림)
-  const rawTotal = subtotal + vatAmt - (useDisc ? discAmt : 0);
-  const total = round5000(rawTotal);
-  const deposit = Math.floor(total*0.45/10000)*10000;
-  const balance = total - deposit;
 
   // 할인 상세 표시
   const discDetail = document.getElementById('discount-detail');
@@ -950,9 +961,7 @@ function clearAll(){ if(confirm('모든 항목을 삭제하겠습니까?')){ quo
 function pushQuote(q){ if(q){ quotes.push(q); renderQuotes(); } }
 function sendSMS(){
   if(!quotes.length){ alert('견적 항목이 없습니다.'); return; }
-  const total = quotes.reduce((s,q)=>s+q.price,0);
-  const deposit = Math.floor(total*0.45/10000)*10000;
-  const balance = total - deposit;
+  const {total, deposit, balance} = quoteTotals();
   const shopName = (C.shop&&C.shop.name)||'퓨어커튼';
   const bank = (C.shop&&C.shop.bank)||'국민은행';
   const account = (C.shop&&C.shop.account)||'';
@@ -997,9 +1006,7 @@ function quoteRow(q){
   return {location, title, spec, size, price:q.price};
 }
 async function generateQuoteImage(){
-  const total = quotes.reduce((s,q)=>s+q.price,0);
-  const deposit = Math.floor(total*0.45/10000)*10000;
-  const balance = total - deposit;
+  const {subtotal, vat, disc, total, deposit, balance, adjust} = quoteTotals();
   const val = id => (document.getElementById(id)?.value||'').trim();
   const t = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const custName = val('cust-name'), custPhone = val('cust-phone'), custAddr = val('cust-addr'), custDate = val('cust-date');
@@ -1022,6 +1029,7 @@ async function generateQuoteImage(){
         <div style="font-size:15px;color:#5d6877;line-height:1.5;margin-top:2px;">${r.size}</div>
       </div>
     </div>`;
+  const sumRow = (k,v) => `<div style="display:flex;justify-content:space-between;font-size:17px;line-height:1.8;"><div>${k}</div><div style="font-weight:600;">${v}</div></div>`;
   const asRow = (k,v) => `<div style="display:flex;padding:5px 0;font-size:14px;line-height:1.6;"><div style="width:76px;flex-shrink:0;font-weight:700;color:#3c4654;">${k}</div><div style="flex:1;color:#5d6877;">${v}</div></div>`;
 
   const div = document.createElement('div');
@@ -1046,6 +1054,12 @@ async function generateQuoteImage(){
   </div>
 
   <div style="background:#1e3a5f;color:#fff;padding:24px 28px 26px;">
+    ${vat||disc?`<div style="padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #4a6385;">
+      ${sumRow('소계', won(subtotal))}
+      ${vat?sumRow('부가세 10%', '+'+won(vat)):''}
+      ${disc?sumRow('할인', '-'+won(disc)):''}
+      ${adjust?sumRow('5천원 단위 조정', (adjust>0?'+':'-')+won(Math.abs(adjust))):''}
+    </div>`:''}
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <div style="font-size:19px;font-weight:600;">총액</div>
       <div style="font-size:34px;font-weight:800;line-height:1.2;">${won(total)}</div>
@@ -1611,11 +1625,46 @@ function admShop(){
   </div>
   </div>`;
 }
+// ─── 원단가 조정 ─────────────────────────────────────────────
+const adjPicked = new Set();
+const adjUndoStack = {};
+function adjList(key){ return key.startsWith('blind:') ? C.blind.fabrics[key.slice(6)] : C[key].fabrics; }
+function adjRefresh(key){
+  saveC();
+  if(key.startsWith('blind:')){ updateBlindFabric(); calcBlind(); }
+  else ({sokji:initSokji, ammak:initAmmak, nabi:initNabi, roman:initRoman})[key]();
+  renderAdmin();
+}
+function adjCheck(key,i){
+  return `<input type="checkbox" class="adj-check" aria-label="가격 조정할 원단 선택" ${adjPicked.has(adjList(key)[i])?'checked':''} onchange="adjPick('${key}',${i},this.checked)">`;
+}
+function adjPick(key,i,on){ const f=adjList(key)[i]; on?adjPicked.add(f):adjPicked.delete(f); renderAdmin(); }
+function adjPickAll(key,on){ adjList(key).forEach(f=>on?adjPicked.add(f):adjPicked.delete(f)); renderAdmin(); }
+function adjBar(key){
+  const list=adjList(key), n=list.filter(f=>adjPicked.has(f)).length, undo=(adjUndoStack[key]||[]).length;
+  if(!list.length) return '';
+  const btn=(label,val,type)=>`<button class="btn btn-secondary" ${n?'':'disabled'} onclick="adjApply('${key}',${val},'${type}')">${label}</button>`;
+  return `<div class="adj-bar">
+    <label><input type="checkbox" ${n===list.length?'checked':''} onchange="adjPickAll('${key}',this.checked)"> 전체 선택${n?` (${n}개 선택됨)`:''}</label>
+    <div class="adj-btns">${btn('-10%',-10,'pct')}${btn('-1천원',-1000,'add')}${btn('+1천원',1000,'add')}${btn('+10%',10,'pct')}</div>
+    ${undo?`<button class="btn btn-secondary adj-undo" onclick="adjUndo('${key}')">방금 바꾼 가격 되돌리기</button>`:''}
+  </div>`;
+}
+function adjApply(key,val,type){
+  const picked=adjList(key).filter(f=>adjPicked.has(f));
+  (adjUndoStack[key] ||= []).push(picked.map(f=>[f,f.price]));
+  picked.forEach(f=>{ f.price=Math.max(0, type==='pct' ? Math.round(f.price*(100+val)/1000)*10 : f.price+val); });
+  adjRefresh(key);
+}
+function adjUndo(key){ adjUndoStack[key].pop().forEach(([f,price])=>{ f.price=price; }); adjRefresh(key); }
+
 function admSokji(){
   return `<div class="adm-sec">
   <h3>속지커튼 원단 목록</h3>
+  ${adjBar('sokji')}
   ${C.sokji.fabrics.map((f,i)=>`
-  <div class="pi">
+  <div class="pi fab">
+    ${adjCheck('sokji',i)}
     <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveSokjiFab(${i},-1)">▲</button>
     <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveSokjiFab(${i},1)">▼</button>
     <input type="text" value="${esc(f.name)}" onchange="C.sokji.fabrics[${i}].name=this.value;saveC();initSokji()">
@@ -1657,8 +1706,10 @@ function admAmmak(){
   if(!C.ammak.widthFees) C.ammak.widthFees=[];
   return `<div class="adm-sec">
   <h3>암막커튼 원단 목록</h3>
+  ${adjBar('ammak')}
   ${C.ammak.fabrics.map((f,i)=>`
-  <div class="pi">
+  <div class="pi fab">
+    ${adjCheck('ammak',i)}
     <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveAmmakFab(${i},-1)">▲</button>
     <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveAmmakFab(${i},1)">▼</button>
     <input type="text" value="${esc(f.name)}" onchange="C.ammak.fabrics[${i}].name=this.value;saveC();initAmmak()">
@@ -1712,8 +1763,10 @@ function addAmmakFab(){
 function admNabi(){
   return `<div class="adm-sec">
   <h3>나비주름 원단 목록</h3>
+  ${adjBar('nabi')}
   ${C.nabi.fabrics.map((f,i)=>`
-  <div class="pi">
+  <div class="pi fab">
+    ${adjCheck('nabi',i)}
     <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveNabiFab(${i},-1)">▲</button>
     <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveNabiFab(${i},1)">▼</button>
     <input type="text" value="${esc(f.name)}" onchange="C.nabi.fabrics[${i}].name=this.value;saveC();initNabi()">
@@ -1751,8 +1804,10 @@ function admBlind(){
   <h3 style="margin-top:12px">블라인드 단가 목록</h3>
   ${types.map(type=>`
   <h4>${type}</h4>
+  ${adjBar('blind:'+type)}
   ${C.blind.fabrics[type].map((f,i)=>`
-  <div class="pi">
+  <div class="pi fab">
+    ${adjCheck('blind:'+type,i)}
     <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveBlindFab('${type}',${i},-1)">▲</button>
     <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveBlindFab('${type}',${i},1)">▼</button>
     <input type="text" value="${esc(f.name)}" onchange="C.blind.fabrics['${type}'][${i}].name=this.value;saveC();updateBlindFabric()">
@@ -1809,8 +1864,10 @@ function admRoman(){
   const rm = C.roman;
   return `<div class="adm-sec">
   <h3>로만쉐이드 원단 목록</h3>
+  ${adjBar('roman')}
   ${rm.fabrics.map((f,i)=>`
-  <div class="pi">
+  <div class="pi fab">
+    ${adjCheck('roman',i)}
     <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveRomanFab(${i},-1)">▲</button>
     <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveRomanFab(${i},1)">▼</button>
     <input type="text" value="${esc(f.name)}" onchange="C.roman.fabrics[${i}].name=this.value;saveC();initRoman()">
