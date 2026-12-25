@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>커튼 견적 계산기</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Malgun Gothic',sans-serif;background:#eef1f5;color:#333;min-height:100vh}
+header{background:#1e3a5f;color:#fff;padding:15px 24px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25);position:relative;z-index:10}
+header h1{font-size:19px;letter-spacing:-0.3px}
+.admin-btn{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);padding:7px 15px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.admin-btn:hover{background:rgba(255,255,255,.25)}
+.tabs{background:#fff;display:flex;overflow-x:auto;border-bottom:2px solid #dde3ec;padding:0 12px}
+.tab{padding:13px 18px;cursor:pointer;font-size:13.5px;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px;color:#666;font-family:inherit;background:none;border-top:none;border-left:none;border-right:none;transition:color .2s}
+.tab.active{border-bottom-color:#1e3a5f;color:#1e3a5f;font-weight:700}
+.tab:hover:not(.active){background:#f5f7fa;color:#333}
+.main{display:flex;gap:16px;padding:16px;max-width:1380px;margin:0 auto}
+.calc-area{flex:1;min-width:0}
+.sidebar{width:320px;flex-shrink:0}
+.card{background:#fff;border-radius:10px;padding:20px;box-shadow:0 1px 6px rgba(0,0,0,.09);margin-bottom:14px}
+.card-title{font-size:15px;color:#1e3a5f;font-weight:700;margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid #eaf0f9}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.form-row{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.form-group{flex:1;min-width:120px;margin-bottom:0}
+.form-group.full{flex:100%}
+label{display:block;font-size:12px;color:#555;margin-bottom:4px;font-weight:600}
+input[type=number],input[type=text],select{width:100%;padding:8px 11px;border:1.5px solid #d8dde5;border-radius:6px;font-size:13.5px;font-family:inherit;transition:border-color .2s}
+input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px rgba(30,58,95,.1)}
+.result-box{background:#f4f7fb;border-radius:8px;padding:14px 16px;margin-top:14px;border:1px solid #dde5f0}
+.result-row{display:flex;justify-content:space-between;padding:5px 0;font-size:13.5px;color:#444}
+.result-row.total{border-top:2px solid #1e3a5f;margin-top:8px;padding-top:10px;font-weight:700;font-size:16px;color:#1e3a5f}
+.btn{padding:9px 18px;border:none;border-radius:6px;cursor:pointer;font-size:13.5px;font-family:inherit;font-weight:600;transition:background .2s}
+.btn-primary{background:#1e3a5f;color:#fff}
+.btn-primary:hover{background:#162d4a}
+.btn-add{background:#1a7a4a;color:#fff;width:100%;margin-top:13px;padding:11px}
+.btn-add:hover{background:#15603b}
+.btn-danger{background:#c0392b;color:#fff;font-size:12px;padding:5px 11px;border-radius:5px}
+.btn-danger:hover{background:#a93226}
+.btn-secondary{background:#5a6475;color:#fff}
+.btn-secondary:hover{background:#444d5c}
+.opts-title{font-size:12.5px;font-weight:700;color:#444;margin:14px 0 8px}
+.opt-item{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#f8f9fc;border-radius:6px;margin-bottom:5px;border:1px solid #eaecf2}
+.opt-item input[type=checkbox]{width:15px;height:15px;cursor:pointer;flex-shrink:0}
+.opt-item label{margin:0;font-size:13px;font-weight:400;cursor:pointer;flex:1}
+.opt-qty{width:65px!important;padding:5px 7px!important;font-size:12.5px!important}
+.quote-item{background:#f4f7fb;border-radius:8px;padding:11px 13px;margin-bottom:7px;border-left:4px solid #1e3a5f}
+.qi-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.qi-name{font-weight:700;font-size:13.5px;color:#1e3a5f;flex:1}
+.qi-price{font-weight:700;font-size:14px;color:#1a7a4a;white-space:nowrap}
+.qi-detail{font-size:11.5px;color:#777}
+.grand-total{background:#1e3a5f;color:#fff;border-radius:8px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;margin-top:10px}
+.empty-msg{text-align:center;color:#aaa;padding:24px;font-size:13px}
+.print-area{display:flex;gap:8px;margin-top:10px}
+/* Admin */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900}
+.overlay.open{display:block}
+.admin-panel{position:fixed;top:0;right:-480px;width:460px;height:100vh;background:#fff;box-shadow:-4px 0 20px rgba(0,0,0,.18);z-index:1000;transition:right .3s;overflow-y:auto}
+.admin-panel.open{right:0}
+@media(max-width:480px){
+  .admin-panel{width:100vw;right:-100vw}
+  .admin-panel.open{right:0}
+  .pi{flex-wrap:wrap}
+  .pi input[type=number]{width:90px}
+  .add-row{flex-wrap:wrap}
+  .add-row input{min-width:0}
+}
+.admin-hdr{background:#1e3a5f;color:#fff;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2}
+.admin-hdr h2{font-size:15px}
+.close-btn{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;line-height:1}
+.adm-sec{padding:15px 18px;border-bottom:1px solid #eee}
+.adm-sec h3{font-size:13px;font-weight:700;color:#1e3a5f;margin-bottom:10px;padding:5px 8px;background:#eaf0f9;border-radius:4px}
+.adm-sec h4{font-size:12px;font-weight:700;color:#555;margin:10px 0 6px}
+.pi{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.pi input[type=text]{flex:1}
+.pi input[type=number]{width:110px}
+.pi .unit{font-size:11px;color:#888;white-space:nowrap}
+.add-row{display:flex;gap:7px;margin-top:8px}
+.add-row input{flex:1}
+.contract-box{background:#f4f7fb;border-radius:8px;padding:14px 16px;margin-top:12px;border:1px solid #dde5f0}
+.contract-row{display:flex;justify-content:space-between;padding:5px 0;font-size:13.5px;color:#444;border-bottom:1px solid #e8edf5}
+.contract-row:last-child{border-bottom:none}
+.contract-row.highlight{font-weight:700;color:#1e3a5f;font-size:14px}
+.contract-row.deposit{color:#1a7a4a;font-weight:700}
+.contract-row.balance{color:#c0392b;font-weight:700}
+.bank-info{background:#1e3a5f;color:#fff;border-radius:8px;padding:10px 14px;margin-top:10px;font-size:13px;text-align:center;line-height:1.7}
+.sub-tab{padding:6px 16px;border:1.5px solid #c8d8ea;border-radius:20px;background:#f4f7fb;font-size:13px;font-weight:600;color:#5a7a9a;cursor:pointer;transition:all .15s;}
+.sub-tab.active{background:#1e3a5f;color:#fff;border-color:#1e3a5f;}
+.customer-inputs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.customer-inputs .form-group{flex:1;min-width:120px}
+@media print{
+  header,.tabs,.calc-area,.admin-panel,.overlay,.admin-btn,.print-area{display:none!important}
+  .sidebar{width:100%!important}
+  .main{padding:0}
+  body{background:#fff}
+  .card{box-shadow:none;border:1px solid #ddd}
+  .no-print{display:none!important}
+}
+@media(max-width:800px){.main{flex-direction:column}.sidebar{width:100%}}
+.adj-bar{background:#f4f7fb;border:1px solid #dde5f0;border-radius:7px;padding:10px;margin-bottom:10px}
+.adj-bar label{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;cursor:pointer}
+.adj-bar input[type=checkbox],.adj-check{width:18px;height:18px;flex-shrink:0;cursor:pointer}
+.adj-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.adj-btns .btn{padding:9px 2px;font-size:13px}
+.adj-btns .btn:disabled{opacity:.4;cursor:default}
+.adj-undo{width:100%;margin-top:6px;padding:8px;font-size:12.5px}
+@media(max-width:480px){
+  .pi.fab{flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #eee;margin-bottom:10px}
+  .pi.fab input[type=text]{order:-1;flex:1 1 calc(100% - 30px)}
+  .pi.fab .adj-check{order:-2}
+  .pi.fab input[type=number]{flex:1;min-width:0}
+  .pi.fab .btn-secondary{padding:7px 11px!important}
+}
+#addr-layer{display:none;position:fixed;inset:0;background:#fff;z-index:1100;flex-direction:column}
+#addr-layer.open{display:flex}
+#addr-frame{flex:1;min-height:0}
+#addr-frame iframe{width:100%;height:100%;border:0}
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css" media="print" onload="this.media='all'">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+<header>
+  <h1 id="shop-name-header">커튼 견적 계산기</h1>
+  <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
+</header>
+
+<div class="tabs" id="tabs-container"></div>
+
+<div class="main">
+  <div class="calc-area">
+
+    <!-- 속지커튼 -->
+    <div class="tab-content active card" id="tab-sokji">
+      <div class="card-title">속지커튼 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>가로 (mm)</label>
+          <input type="number" id="s-width" placeholder="예: 2388" oninput="calcSokji()">
+        </div>
+        <div class="form-group">
+          <label>세로 기장 (cm)</label>
+          <input type="number" id="s-height" placeholder="예: 230" oninput="calcSokji()">
+        </div>
+        <div class="form-group">
+          <label>원단 선택</label>
+          <select id="s-fabric" onchange="calcSokji()"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>설치 위치</label>
+          <select id="s-location">
+            <option value="">선택안함</option>
+            <option value="거실">거실</option>
+            <option value="안방">안방</option>
+            <option value="작은방">작은방</option>
+            <option value="입구방">입구방</option>
+            <option value="작은방2">작은방2</option>
+            <option value="끝방">끝방</option>
+            <option value="알파룸">알파룸</option>
+            <option value="주방">주방</option>
+            <option value="주방옆">주방옆</option>
+            <option value="드레스룸">드레스룸</option>
+            <option value="거실베란다">거실베란다</option>
+            <option value="안방베란다">안방베란다</option>
+            <option value="주방베란다">주방베란다</option>
+          </select>
+        </div>
+      </div>
+      <div class="opts-title">옵션 선택</div>
+      <input type="hidden" id="s-pleat" value="나비주름">
+      <div class="form-row">
+        <div class="form-group">
+          <label>주름 방식</label>
+          <div style="padding:8px 11px;border:1.5px solid #d8dde5;border-radius:6px;font-size:13.5px;background:#f5f7fa;color:#555;">나비주름 (고정)</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>형상기억+형상핀 (고정)</label>
+          <select id="s-opt-hyung">
+            <option value="">선택안함</option>
+            <option value="형상기억+형상핀+밑단작업(1cm시접)">밑단작업 1cm시접</option>
+            <option value="형상기억+형상핀+밑단작업(리드밴드)">밑단작업 리드밴드</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>개폐 방식</label>
+          <select id="s-open">
+            <option value="">선택안함</option>
+            <option value="양개">양개</option>
+            <option value="편개(1장)">편개(1장)</option>
+          </select>
+        </div>
+      </div>
+      <div class="opt-item"><input type="checkbox" id="s-opt-visit" onchange="calcSokji()"><label for="s-opt-visit">출장비 (20,000원)</label></div>
+      <div class="result-box" id="s-result" style="display:none">
+        <div class="result-row"><span>야드수</span><span id="s-yards"></span></div>
+        <div class="result-row" id="s-height-surcharge-row" style="display:none"><span>기장추가</span><span id="s-height-surcharge"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="s-total"></span></div>
+      </div>
+      <button class="btn btn-add" onclick="addQuote('sokji')">+ 견적에 추가</button>
+    </div>
+
+    <!-- 겉지커튼 (암막 + 나비주름) -->
+    <div class="tab-content card" id="tab-ammak">
+      <div style="display:flex;gap:6px;margin-bottom:14px;">
+        <button id="sub-btn-ammak" class="sub-tab active" onclick="switchSub('ammak')">암막커튼</button>
+        <button id="sub-btn-nabi" class="sub-tab" onclick="switchSub('nabi')">나비주름</button>
+      </div>
+      <div id="sub-ammak">
+      <div class="card-title">암막커튼 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>가로 (mm)</label>
+          <input type="number" id="a-width" placeholder="예: 4500" oninput="calcAmmak()">
+        </div>
+        <div class="form-group">
+          <label>세로 기장 (cm)</label>
+          <input type="number" id="a-height" placeholder="예: 230" oninput="calcAmmak()">
+        </div>
+        <div class="form-group">
+          <label>원단 선택</label>
+          <select id="a-fabric" onchange="calcAmmak()"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>설치 위치</label>
+          <select id="a-location">
+            <option value="">선택안함</option>
+            <option value="거실">거실</option>
+            <option value="안방">안방</option>
+            <option value="작은방">작은방</option>
+            <option value="입구방">입구방</option>
+            <option value="작은방2">작은방2</option>
+            <option value="끝방">끝방</option>
+            <option value="알파룸">알파룸</option>
+            <option value="주방">주방</option>
+            <option value="주방옆">주방옆</option>
+            <option value="드레스룸">드레스룸</option>
+            <option value="거실베란다">거실베란다</option>
+            <option value="안방베란다">안방베란다</option>
+            <option value="주방베란다">주방베란다</option>
+          </select>
+        </div>
+      </div>
+      <div class="opts-title">옵션 선택</div>
+      <input type="hidden" id="a-pleat" value="민주름">
+      <div class="form-row">
+        <div class="form-group">
+          <label>주름 방식</label>
+          <div style="padding:8px 11px;border:1.5px solid #d8dde5;border-radius:6px;font-size:13.5px;background:#f5f7fa;color:#555;">민주름 (고정)</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>형상기억+형상핀 (고정)</label>
+          <select id="a-opt-hyung">
+            <option value="">선택안함</option>
+            <option value="형상기억+형상핀+밑단작업(1cm시접)">밑단작업 1cm시접</option>
+            <option value="형상기억+형상핀+밑단작업(리드밴드)">밑단작업 리드밴드</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>개폐 방식</label>
+          <select id="a-open">
+            <option value="">선택안함</option>
+            <option value="양개">양개</option>
+            <option value="편개(1장)">편개(1장)</option>
+          </select>
+        </div>
+      </div>
+      <div class="opt-item"><input type="checkbox" id="a-opt-visit" onchange="calcAmmak()"><label for="a-opt-visit">출장비 (20,000원)</label></div>
+      <div class="result-box" id="a-result" style="display:none">
+        <div class="result-row"><span>폭수</span><span id="a-panels"></span></div>
+        <div class="result-row" id="a-height-surcharge-row" style="display:none"><span>기장추가</span><span id="a-height-surcharge"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="a-total"></span></div>
+      </div>
+      <button class="btn btn-add" onclick="addQuote('ammak')">+ 견적에 추가</button>
+      </div>
+      <div id="sub-nabi" style="display:none">
+      <div class="card-title">나비주름 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>종류</label>
+          <select id="n-type" onchange="calcNabi()">
+            <option value="소폭">소폭나비</option>
+            <option value="대폭">대폭나비</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>가로 (mm)</label>
+          <input type="number" id="n-width" placeholder="예: 3000" oninput="calcNabi()">
+        </div>
+        <div class="form-group">
+          <label>세로 기장 (cm)</label>
+          <input type="number" id="n-height" placeholder="예: 230" oninput="calcNabi()">
+        </div>
+        <div class="form-group">
+          <label>원단 선택</label>
+          <select id="n-fabric" onchange="calcNabi()"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>설치 위치</label>
+          <select id="n-location">
+            <option value="">선택안함</option>
+            <option value="거실">거실</option>
+            <option value="안방">안방</option>
+            <option value="작은방">작은방</option>
+            <option value="입구방">입구방</option>
+            <option value="작은방2">작은방2</option>
+            <option value="끝방">끝방</option>
+            <option value="알파룸">알파룸</option>
+            <option value="주방">주방</option>
+            <option value="주방옆">주방옆</option>
+            <option value="드레스룸">드레스룸</option>
+            <option value="거실베란다">거실베란다</option>
+            <option value="안방베란다">안방베란다</option>
+            <option value="주방베란다">주방베란다</option>
+          </select>
+        </div>
+      </div>
+      <div class="opts-title">옵션 선택</div>
+      <input type="hidden" id="n-pleat" value="나비주름">
+      <div class="form-row">
+        <div class="form-group">
+          <label>주름 방식</label>
+          <div style="padding:8px 11px;border:1.5px solid #d8dde5;border-radius:6px;font-size:13.5px;background:#f5f7fa;color:#555;">나비주름 (고정)</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>형상기억+형상핀 (고정)</label>
+          <select id="n-opt-hyung">
+            <option value="">선택안함</option>
+            <option value="형상기억+형상핀+밑단작업(1cm시접)">밑단작업 1cm시접</option>
+            <option value="형상기억+형상핀+밑단작업(리드밴드)">밑단작업 리드밴드</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>개폐 방식</label>
+          <select id="n-open">
+            <option value="">선택안함</option>
+            <option value="양개">양개</option>
+            <option value="편개(1장)">편개(1장)</option>
+          </select>
+        </div>
+      </div>
+      <div class="opt-item"><input type="checkbox" id="n-opt-visit" onchange="calcNabi()"><label for="n-opt-visit">출장비 (20,000원)</label></div>
+      <div class="result-box" id="n-result" style="display:none">
+        <div class="result-row"><span>종류</span><span id="n-type-r"></span></div>
+        <div class="result-row"><span>폭수</span><span id="n-panels"></span></div>
+        <div class="result-row" id="n-height-surcharge-row" style="display:none"><span>기장추가</span><span id="n-height-surcharge"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="n-total"></span></div>
+      </div>
+      <button class="btn btn-add" onclick="addQuote('nabi')">+ 견적에 추가</button>
+      </div>
+    </div>
+
+    <!-- 로만쉐이드 -->
+    <div class="tab-content card" id="tab-roman">
+      <div class="card-title">로만쉐이드 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>원단 선택</label>
+          <select id="rm-fabric" onchange="calcRoman()"></select>
+        </div>
+        <div class="form-group">
+          <label>설치 위치</label>
+          <select id="rm-location">
+            <option value="">선택안함</option>
+            <option value="거실">거실</option>
+            <option value="안방">안방</option>
+            <option value="작은방">작은방</option>
+            <option value="입구방">입구방</option>
+            <option value="작은방2">작은방2</option>
+            <option value="끝방">끝방</option>
+            <option value="알파룸">알파룸</option>
+            <option value="주방">주방</option>
+            <option value="주방옆">주방옆</option>
+            <option value="드레스룸">드레스룸</option>
+            <option value="거실베란다">거실베란다</option>
+            <option value="안방베란다">안방베란다</option>
+            <option value="주방베란다">주방베란다</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>가로 (cm)</label>
+          <input type="number" id="rm-width" placeholder="예: 140" oninput="calcRoman()">
+        </div>
+        <div class="form-group">
+          <label>세로 (cm)</label>
+          <input type="number" id="rm-height" placeholder="예: 160" oninput="calcRoman()">
+          <div style="font-size:11px;color:#aaa;margin-top:3px">※ 160cm 미만은 160cm로 계산</div>
+        </div>
+      </div>
+      <div class="opt-item"><input type="checkbox" id="rm-combo" onchange="calcRoman()"><label for="rm-combo">콤비줄 (+2,000원)</label></div>
+      <div class="opt-item"><input type="checkbox" id="rm-opt-visit" onchange="calcRoman()"><label for="rm-opt-visit">출장비 (20,000원)</label></div>
+      <div class="result-box" id="rm-result" style="display:none">
+        <div class="result-row"><span>원단 기본가</span><span id="rm-base"></span></div>
+        <div class="result-row" id="rm-wextra-row" style="display:none"><span>가로 추가</span><span id="rm-wextra"></span></div>
+        <div class="result-row" id="rm-hextra-row" style="display:none"><span>세로 추가</span><span id="rm-hextra"></span></div>
+        <div class="result-row"><span>설치비</span><span id="rm-install"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="rm-total"></span></div>
+      </div>
+      <button class="btn btn-add" onclick="addQuote('roman')">+ 견적에 추가</button>
+    </div>
+
+    <!-- 블라인드 -->
+    <div class="tab-content card" id="tab-blind">
+      <div class="card-title">블라인드 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>블라인드 종류</label>
+          <select id="b-type" onchange="onBlindTypeChange()">
+            <option value="콤비블라인드">콤비블라인드</option>
+            <option value="롤스크린">롤스크린</option>
+            <option value="우드블라인드">우드블라인드</option>
+            <option value="알루미늄블라인드">알루미늄블라인드</option>
+            <option value="허니콤블라인드">허니콤블라인드</option>
+            <option value="트리플블라인드">트리플블라인드</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>단가 선택</label>
+          <select id="b-fabric" onchange="calcBlind()"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>가로 (cm)</label>
+          <input type="number" id="b-width" placeholder="예: 150" oninput="calcBlind()">
+        </div>
+        <div class="form-group">
+          <label>세로 (cm)</label>
+          <input type="number" id="b-height" placeholder="예: 200" oninput="calcBlind()">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>설치 위치</label>
+          <select id="b-location">
+            <option value="">선택안함</option>
+            <option value="거실">거실</option>
+            <option value="안방">안방</option>
+            <option value="작은방">작은방</option>
+            <option value="입구방">입구방</option>
+            <option value="작은방2">작은방2</option>
+            <option value="끝방">끝방</option>
+            <option value="알파룸">알파룸</option>
+            <option value="주방">주방</option>
+            <option value="주방옆">주방옆</option>
+            <option value="드레스룸">드레스룸</option>
+            <option value="거실베란다">거실베란다</option>
+            <option value="안방베란다">안방베란다</option>
+            <option value="주방베란다">주방베란다</option>
+          </select>
+        </div>
+      </div>
+      <div class="opts-title">부가서비스</div>
+      <div id="b-opts"></div>
+      <div class="opts-title">손잡이 방향</div>
+      <div class="form-row">
+        <div class="form-group">
+          <select id="b-handle">
+            <option value="">선택안함</option>
+            <option value="손잡이: 좌">좌</option>
+            <option value="손잡이: 우">우</option>
+          </select>
+        </div>
+      </div>
+      <div class="opt-item"><input type="checkbox" id="b-opt-visit" onchange="calcBlind()"><label for="b-opt-visit">출장비 (20,000원)</label></div>
+      <div class="result-box" id="b-result" style="display:none">
+        <div class="result-row"><span>회배</span><span id="b-cov"></span></div>
+        <div class="result-row"><span>원단금액</span><span id="b-fab-cost"></span></div>
+        <div class="result-row"><span>시공비</span><span id="b-install"></span></div>
+        <div class="result-row"><span>부가서비스</span><span id="b-extra"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="b-total"></span></div>
+      </div>
+      <button class="btn btn-add" onclick="addQuote('blind')">+ 견적에 추가</button>
+    </div>
+
+    <!-- 부자재 -->
+    <div class="tab-content card" id="tab-parts">
+      <div class="card-title">부자재 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>설치 위치</label>
+          <select id="p-location">
+            <option value="">선택안함</option>
+            <option value="거실">거실</option>
+            <option value="안방">안방</option>
+            <option value="작은방">작은방</option>
+            <option value="입구방">입구방</option>
+            <option value="작은방2">작은방2</option>
+            <option value="끝방">끝방</option>
+            <option value="알파룸">알파룸</option>
+            <option value="주방">주방</option>
+            <option value="주방옆">주방옆</option>
+            <option value="드레스룸">드레스룸</option>
+            <option value="거실베란다">거실베란다</option>
+            <option value="안방베란다">안방베란다</option>
+            <option value="주방베란다">주방베란다</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>제품 선택</label>
+          <select id="p-type" onchange="calcParts()"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="max-width:120px">
+          <label>수량</label>
+          <input type="number" id="p-qty" value="1" min="1" oninput="calcParts()">
+        </div>
+      </div>
+      <div class="result-box" id="p-result" style="display:none">
+        <div class="result-row"><span>단가</span><span id="p-unit"></span></div>
+        <div class="result-row"><span>수량</span><span id="p-qty-r"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="p-total"></span></div>
+      </div>
+      <button class="btn btn-add" onclick="addQuote('parts')">+ 견적에 추가</button>
+    </div>
+
+    <!-- 전동레일 -->
+    <div class="tab-content card" id="tab-rail">
+      <div class="card-title">전동레일 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>레일 종류</label>
+          <select id="r-type" onchange="calcRail()"></select>
+        </div>
+        <div class="form-group" style="max-width:120px">
+          <label>수량</label>
+          <input type="number" id="r-qty" value="1" min="1" oninput="calcRail()">
+        </div>
+      </div>
+      <div class="result-box" id="r-result" style="display:none">
+        <div class="result-row"><span>단가</span><span id="r-unit"></span></div>
+        <div class="result-row"><span>수량</span><span id="r-qty-r"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="r-total"></span></div>
+      </div>
+      <button class="btn btn-add" onclick="addQuote('rail')">+ 견적에 추가</button>
+    </div>
+
+  </div><!-- /calc-area -->
+
+  <!-- 견적 사이드바 -->
+  <div class="sidebar">
+    <div class="card">
+      <div class="card-title">견적 목록</div>
+      <div id="quote-list"><div class="empty-msg">추가된 항목이 없습니다.</div></div>
+      <div id="quote-footer" style="display:none">
+        <!-- 고객 정보 입력 -->
+        <div class="customer-inputs no-print">
+          <div class="form-group">
+            <label>고객명</label>
+            <input type="text" id="cust-name" placeholder="고객명" oninput="updateContract()">
+          </div>
+          <div class="form-group">
+            <label>계약일</label>
+            <input type="date" id="cust-date" oninput="updateContract()">
+          </div>
+          <div class="form-group" style="flex:1 1 100%">
+            <label>배송지/시공주소</label>
+            <div style="display:flex;gap:7px;">
+              <input type="text" id="cust-addr" placeholder="비워두면 견적서에 안 나옵니다" oninput="updateContract()">
+              <button type="button" class="btn btn-primary" style="flex-shrink:0;" onclick="openAddrSearch()">주소 검색</button>
+            </div>
+          </div>
+        </div>
+        <!-- 부가세 / 할인 옵션 -->
+        <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;" class="no-print">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;background:#f4f7fb;border:1.5px solid #dde5f0;border-radius:7px;padding:8px 10px;font-size:13px;font-weight:600;color:#333;user-select:none;">
+            <input type="checkbox" id="vat-toggle" onchange="updateContract()" style="width:16px;height:16px;cursor:pointer;">
+            부가세 10%
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;background:#f4f7fb;border:1.5px solid #dde5f0;border-radius:7px;padding:8px 10px;font-size:13px;font-weight:600;color:#333;user-select:none;">
+            <input type="checkbox" id="discount-toggle" onchange="updateContract()" style="width:16px;height:16px;cursor:pointer;">
+            할인 적용
+          </label>
+        </div>
+        <div id="discount-detail" style="display:none;background:#fff8e1;border:1px solid #ffe082;border-radius:7px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#7a5800;" class="no-print">
+          항목 <span id="discount-count">0</span>개 × 5,000원 = <span id="discount-amt">0</span>원 할인
+        </div>
+        <div class="grand-total">
+          <span>최종 견적금액</span>
+          <span id="grand-total-val"></span>
+        </div>
+        <div id="vat-info" style="display:none;text-align:right;font-size:11.5px;color:#aaa;margin-top:4px;margin-bottom:2px;" class="no-print">
+          부가세 포함 금액
+        </div>
+        <!-- 계약금/잔금 -->
+        <div class="contract-box">
+          <div class="contract-row highlight">
+            <span>고객명</span><span id="ct-name">-</span>
+          </div>
+          <div class="contract-row highlight">
+            <span>계약일</span><span id="ct-date">-</span>
+          </div>
+          <div class="contract-row">
+            <span>소계</span><span id="ct-subtotal">-</span>
+          </div>
+          <div class="contract-row" id="ct-vat-row" style="display:none">
+            <span>부가세(10%)</span><span id="ct-vat">-</span>
+          </div>
+          <div class="contract-row" id="ct-disc-row" style="display:none">
+            <span>할인</span><span id="ct-disc" style="color:#c0392b;">-</span>
+          </div>
+          <div class="contract-row">
+            <span>총액</span><span id="ct-total">-</span>
+          </div>
+          <div class="contract-row deposit">
+            <span>계약금</span><span id="ct-deposit">-</span>
+          </div>
+          <div class="contract-row balance">
+            <span>잔금</span><span id="ct-balance">-</span>
+          </div>
+        </div>
+        <div class="bank-info">
+          <span id="sidebar-account"></span>
+        </div>
+
+        <div class="print-area">
+          <button class="btn btn-primary" onclick="window.print()" style="flex:1">인쇄</button>
+          <button class="btn btn-secondary no-print" onclick="sendSMS()" style="flex:1">📱 문자전송</button>
+          <button class="btn btn-danger no-print" onclick="clearAll()">전체삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- Overlay -->
+<div class="overlay" id="overlay" onclick="closeAdmin()"></div>
+
+<!-- Admin Panel -->
+<div class="admin-panel" id="admin-panel">
+  <div class="admin-hdr">
+    <h2>⚙ 관리자 설정</h2>
+    <button class="close-btn" onclick="closeAdmin()">✕</button>
+  </div>
+  <div id="admin-body"></div>
+</div>
+
+<script>
+// ─── TAB DEFINITIONS ─────────────────────────────────────────
+const TAB_DEFS = [
+  { key:'sokji',   label:'속지커튼',   panel:'sokji'  },
+  { key:'curtain', label:'겉지커튼',   panel:'ammak'  },
+  { key:'roman',   label:'로만쉐이드', panel:'roman'  },
+  { key:'blind',   label:'블라인드',   panel:'blind'  },
+  { key:'rail',    label:'전동레일',   panel:'rail'   },
+  { key:'parts',   label:'부자재',     panel:'parts'  },
+];
+
+// ─── DEFAULT CONFIG ───────────────────────────────────────────
+const DEFAULT = {
+  tabOrder:['sokji','curtain','roman','blind','rail','parts'],
+  sokji:{
+    fabrics:[
+      {name:'기본속지A', price:10500},
+      {name:'고급속지B', price:15000}
+    ],
+    fees:[
+      {minW:0, maxW:2398, fee:70000},
+      {minW:2399, maxW:4800, fee:80000},
+      {minW:4801, maxW:99999, fee:90000}
+    ]
+  },
+  ammak:{
+    fabrics:[
+      {name:'기본암막', price:30000},
+      {name:'고급암막', price:45000}
+    ],
+    widthFees:[
+      {minW:0,    maxW:1000, panels:1, fee:60000},
+      {minW:1001, maxW:2000, panels:2, fee:70000},
+      {minW:2001, maxW:3000, panels:3, fee:70000},
+      {minW:3001, maxW:4000, panels:4, fee:80000},
+      {minW:4001, maxW:5000, panels:5, fee:80000},
+      {minW:5001, maxW:6000, panels:6, fee:90000},
+      {minW:6001, maxW:7000, panels:7, fee:100000},
+      {minW:7001, maxW:8000, panels:8, fee:100000}
+    ]
+  },
+  nabi:{
+    fabrics:[
+      {name:'기본나비', price:20000},
+      {name:'고급나비', price:30000}
+    ]
+  },
+  shop:{
+    name:'퓨어커튼',
+    phone:'010-5679-1185',
+    bank:'국민은행',
+    account:'674702-04-180330',
+    holder:'문정현'
+  },
+  roman:{
+    baseW:120, baseH:160,
+    wStep:30, wPrice:10000,
+    hStep:10, hPrice:3000,
+    comboPrice:2000,
+    fabrics:[
+      {name:'벨르',       price:60000},
+      {name:'모닝커피',   price:58000},
+      {name:'퓨어순수',   price:46000},
+      {name:'실키크레이프', price:61000},
+      {name:'프렌치',     price:62000},
+      {name:'60수 라헬',  price:47000},
+      {name:'워싱링크',   price:51500}
+    ],
+    fees:[
+      {minW:0,   maxW:160, fee:35000},
+      {minW:161, maxW:200, fee:45000},
+      {minW:201, maxW:999, fee:55000}
+    ]
+  },
+  blindOrder:['콤비블라인드','롤스크린','우드블라인드','창세계알루미늄블라인드','하나데코알루미늄블라인드','허니콤블라인드','트리플블라인드','로만쉐이드'],
+  blind:{
+    typeInfo:{
+      '롤스크린':                  {cov:1, baseH:150, minCov:2},
+      '콤비블라인드':              {cov:1, baseH:150, minCov:2},
+      '트리플블라인드':            {cov:1, baseH:150, minCov:2},
+      '허니콤블라인드':            {cov:1, baseH:150, minCov:1.5},
+      '창세계알루미늄블라인드':    {cov:1, baseH:130, minCov:1.5},
+      '하나데코알루미늄블라인드':  {cov:1, baseH:150, minCov:1.5},
+      '우드블라인드':              {cov:1, baseH:150, minCov:1.5},
+      '로만쉐이드':                {cov:2, baseH:150, minCov:2}
+    },
+    fabrics:{
+      '롤스크린':                  [{name:'기본롤', price:15000}],
+      '콤비블라인드':              [{name:'기본콤비', price:20000}],
+      '트리플블라인드':            [{name:'기본트리플', price:25000}],
+      '허니콤블라인드':            [{name:'기본허니콤', price:30000}],
+      '창세계알루미늄블라인드':    [{name:'기본알루미늄', price:18000}],
+      '하나데코알루미늄블라인드':  [{name:'기본알루미늄', price:18000}],
+      '우드블라인드':              [{name:'기본우드', price:35000}],
+      '로만쉐이드':                [{name:'로만쉐이드', price:0}]
+    },
+    fees:[
+      {minW:0, maxW:160, fee:30000},
+      {minW:161, maxW:200, fee:40000},
+      {minW:201, maxW:240, fee:50000}
+    ],
+    extras:{
+      '롤스크린':[
+        {id:'jb',  name:'점보봉',  unit:'m',  price:6000},
+        {id:'tc',  name:'상단카바', unit:'m',  price:6000},
+        {id:'sb',  name:'사각바',  unit:'m',  price:5000},
+        {id:'cj',  name:'콤비줄',  unit:'개', price:1500}
+      ],
+      '콤비블라인드':[
+        {id:'jb',  name:'점보봉',  unit:'m',  price:6000},
+        {id:'tc',  name:'상단카바', unit:'m',  price:6000},
+        {id:'sb',  name:'사각바',  unit:'m',  price:5000},
+        {id:'cj',  name:'콤비줄',  unit:'개', price:1500}
+      ],
+      '트리플블라인드':[
+        {id:'jb',  name:'점보봉',  unit:'m',  price:6000},
+        {id:'tc',  name:'상단카바', unit:'m',  price:6000},
+        {id:'sb',  name:'사각바',  unit:'m',  price:5000},
+        {id:'cj',  name:'콤비줄',  unit:'개', price:1500}
+      ],
+      '허니콤블라인드':[
+        {id:'cj',  name:'콤비줄',  unit:'개', price:1500},
+        {id:'std', name:'심플 탑다운',  unit:'창', price:11000},
+        {id:'oc',  name:'원코드',       unit:'창', price:13500},
+        {id:'oct', name:'원코드 탑다운',unit:'창', price:24500},
+        {id:'sa',  name:'반자동',       unit:'창', price:20000},
+        {id:'sat', name:'반자동 탑다운',unit:'창', price:38000},
+        {id:'cz',  name:'코드제로',     unit:'창', price:20000}
+      ],
+      '창세계알루미늄블라인드':[
+        {id:'cj',  name:'콤비줄',  unit:'개', price:1500},
+        {id:'mx',  name:'믹스', unit:'회배', price:2200}
+      ],
+      '하나데코알루미늄블라인드':[
+        {id:'cj',  name:'콤비줄',  unit:'개', price:1500},
+        {id:'mx',  name:'믹스', unit:'회배', price:2200}
+      ],
+      '로만쉐이드':[],
+      '우드블라인드':[
+        {id:'cj',  name:'콤비줄',  unit:'개', price:1500},
+        {id:'rd',  name:'라운드', unit:'회배', price:2200},
+        {id:'mx',  name:'믹스',   unit:'회배', price:2800},
+        {id:'rb',  name:'리본 추가', unit:'창', price:20000}
+      ]
+    }
+  },
+  parts:{
+    items:[
+      {name:'', price:0}
+    ]
+  },
+  rail:{
+    items:[
+      {name:'조절전동300', price:180000},
+      {name:'조절전동450', price:190000},
+      {name:'조절전동520', price:220000},
+      {name:'제작전동300', price:210000},
+      {name:'제작전동400', price:220000},
+      {name:'제작전동500', price:230000}
+    ]
+  }
+};
+
+// ─── CONFIG LOAD/SAVE ────────────────────────────────────────
+let C;
+function loadC(){
+  try{ C = JSON.parse(localStorage.getItem('curtainCfg')) || deepCopy(DEFAULT); }
+  catch(e){ C = deepCopy(DEFAULT); }
+  // 구버전 데이터 호환: widthFees 없으면 DEFAULT로 채움
+  if(!C.ammak.widthFees) C.ammak.widthFees = deepCopy(DEFAULT.ammak.widthFees);
+  if(!C.parts) C.parts = deepCopy(DEFAULT.parts);
+  if(!C.roman) C.roman = deepCopy(DEFAULT.roman);
+  if(!C.blindOrder) C.blindOrder = deepCopy(DEFAULT.blindOrder);
+  if(!C.tabOrder) C.tabOrder = deepCopy(DEFAULT.tabOrder);
+  if(!C.shop) C.shop = deepCopy(DEFAULT.shop);
+  // extras 항상 최신으로 강제 업데이트
+  if(C.blind && DEFAULT.blind.extras) C.blind.extras = deepCopy(DEFAULT.blind.extras);
+  // ── 마이그레이션: 알루미늄블라인드 → 창세계알루미늄블라인드 ──
+  if(C.blind && C.blind.typeInfo && C.blind.typeInfo['알루미늄블라인드'] && !C.blind.typeInfo['창세계알루미늄블라인드']){
+    C.blind.typeInfo['창세계알루미늄블라인드'] = C.blind.typeInfo['알루미늄블라인드'];
+    C.blind.fabrics['창세계알루미늄블라인드'] = C.blind.fabrics['알루미늄블라인드'] || deepCopy(DEFAULT.blind.fabrics['창세계알루미늄블라인드']);
+    delete C.blind.typeInfo['알루미늄블라인드'];
+    delete C.blind.fabrics['알루미늄블라인드'];
+  }
+  // 신규 항목 누락 시 DEFAULT로 보충
+  ['하나데코알루미늄블라인드','로만쉐이드'].forEach(t=>{
+    if(C.blind && !C.blind.typeInfo[t]){
+      C.blind.typeInfo[t] = deepCopy(DEFAULT.blind.typeInfo[t]);
+      C.blind.fabrics[t]  = deepCopy(DEFAULT.blind.fabrics[t]);
+    }
+  });
+  // blindOrder 갱신: 구버전에 없는 항목 추가, 삭제된 항목 제거
+  if(C.blindOrder){
+    DEFAULT.blindOrder.forEach(t=>{ if(!C.blindOrder.includes(t)) C.blindOrder.push(t); });
+    C.blindOrder = C.blindOrder.filter(t => t !== '알루미늄블라인드');
+  }
+}
+function saveC(){ localStorage.setItem('curtainCfg', JSON.stringify(C)); }
+function deepCopy(o){ return JSON.parse(JSON.stringify(o)); }
+function resetC(){
+  if(!confirm('모든 설정을 초기값으로 리셋하겠습니까?')) return;
+  C = deepCopy(DEFAULT); saveC(); initAll(); renderAdmin(); alert('초기화 완료');
+}
+
+// ─── UTILS ───────────────────────────────────────────────────
+function won(n){ return Math.round(n).toLocaleString('ko-KR')+'원'; }
+function r2(n){ return Math.round(n*100)/100; }           // 소수점 2자리 반올림
+function ceil1(n){ return Math.ceil(n*10)/10; }            // 소수점 1자리 올림
+function r100(n){ return Math.round(n/5000)*5000; }        // 5천원단위 반올림
+function nabiRound(n){                                     // 나비주름 전용 반올림
+  const f=Math.floor(n);
+  return (n-f)>=0.3 ? f+1 : f;
+}
+
+// ─── TABS ────────────────────────────────────────────────────
+function switchTab(name, el){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+// ─── QUOTE LIST ──────────────────────────────────────────────
+let quotes=[];
+function renderQuotes(){
+  const el=document.getElementById('quote-list');
+  const ft=document.getElementById('quote-footer');
+  if(!quotes.length){
+    el.innerHTML='<div class="empty-msg">추가된 항목이 없습니다.</div>';
+    ft.style.display='none'; return;
+  }
+  let total=0;
+  el.innerHTML=quotes.map((q,i)=>{
+    total+=q.price;
+    return `<div class="quote-item">
+      <div class="qi-header">
+        <div class="qi-name">${q.name}</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="qi-price">${won(q.price)}</div>
+          <button class="btn btn-danger" onclick="removeQuote(${i})">삭제</button>
+        </div>
+      </div>
+      <div class="qi-detail">${q.detail}</div>
+    </div>`;
+  }).join('');
+  ft.style.display='block';
+  updateContract(); // updateContract에서 VAT/할인 반영한 최종금액 재계산
+  saveQuotes();
+}
+function round5000(n){ return Math.round(n/5000)*5000; }
+function quoteTotals(){
+  const subtotal = quotes.reduce((s,q)=>s+q.price,0);
+  const vat = document.getElementById('vat-toggle')?.checked ? Math.round(subtotal*0.1) : 0;
+  const disc = document.getElementById('discount-toggle')?.checked ? quotes.length*5000 : 0;
+  const total = round5000(subtotal + vat - disc);
+  const deposit = Math.floor(total*0.45/10000)*10000;
+  return {subtotal, vat, disc, total, deposit, balance: total-deposit};
+}
+function updateContract(){
+  const name = document.getElementById('cust-name')?.value || '';
+  const date = document.getElementById('cust-date')?.value || '';
+  const {subtotal, vat:vatAmt, total, deposit, balance} = quoteTotals();
+  const useVat = document.getElementById('vat-toggle')?.checked;
+  const useDisc = document.getElementById('discount-toggle')?.checked;
+  const discCount = quotes.length;
+  const discAmt = discCount * 5000;
+
+  // 할인 상세 표시
+  const discDetail = document.getElementById('discount-detail');
+  if(discDetail){
+    discDetail.style.display = useDisc ? 'block' : 'none';
+    const el1 = document.getElementById('discount-count');
+    const el2 = document.getElementById('discount-amt');
+    if(el1) el1.textContent = discCount;
+    if(el2) el2.textContent = discAmt.toLocaleString('ko-KR');
+  }
+
+  // 부가세 안내
+  const vatInfo = document.getElementById('vat-info');
+  if(vatInfo) vatInfo.style.display = useVat ? 'block' : 'none';
+
+  // contract-box 행 표시/숨김
+  const vatRow = document.getElementById('ct-vat-row');
+  const discRow = document.getElementById('ct-disc-row');
+  if(vatRow) vatRow.style.display = useVat ? 'flex' : 'none';
+  if(discRow) discRow.style.display = useDisc ? 'flex' : 'none';
+
+  const gtv = document.getElementById('grand-total-val');
+  if(gtv) gtv.textContent = won(total);
+  document.getElementById('ct-name').textContent = name || '-';
+  document.getElementById('ct-date').textContent = date ? date.replace(/-/g,'.') : '-';
+  const ctSub = document.getElementById('ct-subtotal');
+  if(ctSub) ctSub.textContent = won(subtotal);
+  const ctVat = document.getElementById('ct-vat');
+  if(ctVat) ctVat.textContent = won(vatAmt);
+  const ctDisc = document.getElementById('ct-disc');
+  if(ctDisc) ctDisc.textContent = '-' + won(discAmt);
+  document.getElementById('ct-total').textContent = won(total);
+  document.getElementById('ct-deposit').textContent = won(deposit);
+  document.getElementById('ct-balance').textContent = won(balance);
+}
+function removeQuote(i){ quotes.splice(i,1); renderQuotes(); }
+function clearAll(){ if(confirm('모든 항목을 삭제하겠습니까?')){ quotes=[]; renderQuotes(); saveQuotes(); } }
+function pushQuote(q){ if(q){ quotes.push(q); renderQuotes(); } }
+const ADDR_PAGE = 'https://purecurtain.pages.dev/addr.html';
+function closeAddrSearch(){
+  document.getElementById('addr-layer').classList.remove('open');
+  document.getElementById('addr-frame').innerHTML = '';
+}
+function openAddrSearch(){
+  document.getElementById('addr-frame').innerHTML = `<iframe src="${ADDR_PAGE}" title="주소 검색"></iframe>`;
+  document.getElementById('addr-layer').classList.add('open');
+}
+addEventListener('message', e=>{
+  if(e.origin !== new URL(ADDR_PAGE).origin || e.data?.type !== 'curtain-addr') return;
+  const input = document.getElementById('cust-addr');
+  input.value = e.data.address + ' ';
+  closeAddrSearch();
+  updateContract();
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+  input.scrollLeft = input.scrollWidth;
+});
+function sendSMS(){
+  if(!quotes.length){ alert('견적 항목이 없습니다.'); return; }
+  const {total, deposit, balance} = quoteTotals();
+  const shopName = (C.shop&&C.shop.name)||'퓨어커튼';
+  const bank = (C.shop&&C.shop.bank)||'국민은행';
+  const account = (C.shop&&C.shop.account)||'';
+  const holder = (C.shop&&C.shop.holder)||'';
+  const msg = `안녕하세요 ${shopName}입니다 😊
+견적서 보내드립니다.
+
+총액: ${won(total)}
+계약금: ${won(deposit)}
+잔금: ${won(balance)}
+
+입금계좌: ${bank} ${account}
+예금주: ${holder}
+
+계약금 입금 후 주문 제작되며
+변경 및 취소가 불가능합니다.`;
+  generateQuoteImage().then(()=>{ window.location.href = 'sms:?body='+encodeURIComponent(msg); });
+}
+
+const QUOTE_FONT = "Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif";
+function quoteRow(q){
+  const parts = q.name.split(' / ');
+  const locations = new Set([...document.querySelectorAll('select[id$="-location"] option')].map(o=>o.value).filter(Boolean));
+  const location = locations.has(parts[0]) ? parts.shift() : '';
+  const detail = q.detail||'';
+  const extras = /^[\d.]+×[\d.]+cm/.test(detail) ? detail.split(' · ').slice(1).filter(x=>!x.startsWith('회배')).flatMap(x=>x.split(', ')) : [];
+  const qty = detail.match(/× (\d+)개/);
+  if(qty) extras.push(`${qty[1]}개`);
+  let title = parts.shift() || '';
+  if(title === '로만쉐이드' && parts.length) title = parts.shift();
+  else if(C.blind.fabrics[title] && parts.length){ const type = title; title = parts.shift(); parts.unshift(type); }
+  title = title.replace(/^전동레일 - /,'') || q.kind || '부자재';
+  const spec = [...new Set([...parts, ...extras])].filter(x=>x && x!==title && x!=='출장비' && !/^\d+폭$/.test(x)).map(x=>x.replace(/\+/g,', ')).join(', ');
+  return {location, title, spec, price:q.price};
+}
+async function generateQuoteImage(){
+  const {vat, disc, total, deposit, balance} = quoteTotals();
+  const val = id => (document.getElementById(id)?.value||'').trim();
+  const t = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const custName = val('cust-name'), custAddr = val('cust-addr'), custDate = val('cust-date');
+  const now = new Date();
+  const two = n => ('0'+n).slice(-2);
+  const dateStr = custDate ? custDate.replace(/-/g,'.') : `${now.getFullYear()}.${two(now.getMonth()+1)}.${two(now.getDate())}`;
+
+  const groups = new Map();
+  quotes.map(quoteRow).forEach(r=>{ if(!groups.has(r.location)) groups.set(r.location,[]); groups.get(r.location).push(r); });
+  const ordered = [...groups].sort((a,b)=>(a[0]===''?1:0)-(b[0]===''?1:0));
+
+  const gap = '<div style="height:12px;background:#f2f4f6;"></div>';
+  const heading = v => `<div style="font-size:24px;font-weight:700;line-height:1.4;margin-bottom:12px;">${v}</div>`;
+  const line = (k,v) => v ? `<div style="display:flex;justify-content:space-between;padding:7px 0;font-size:18px;line-height:1.5;"><div style="flex-shrink:0;width:90px;color:#4e5968;">${k}</div><div style="flex:1;text-align:right;font-weight:600;color:#191f28;">${v}</div></div>` : '';
+  const item = r => `<div style="display:flex;padding:9px 0;">
+      <div style="flex:1;padding-right:16px;">
+        <div style="font-size:21px;font-weight:700;line-height:1.45;">${t(r.title)}</div>
+        ${r.spec?`<div style="font-size:18px;color:#4e5968;line-height:1.5;margin-top:1px;">${t(r.spec)}</div>`:''}
+      </div>
+      <div style="flex-shrink:0;font-size:21px;font-weight:700;line-height:1.45;white-space:nowrap;">${won(r.price)}</div>
+    </div>`;
+  const asRow = (k,v) => `<div style="display:flex;padding:4px 0;"><div style="width:88px;flex-shrink:0;font-weight:700;color:#191f28;">${k}</div><div style="flex:1;">${v}</div></div>`;
+  const totalNote = [vat?'부가세 포함':'', disc?`${won(disc)} 할인 적용`:''].filter(Boolean).join(', ');
+
+  const div = document.createElement('div');
+  div.style.cssText = `position:fixed;left:-9999px;top:0;width:480px;background:#fff;color:#191f28;font-family:${QUOTE_FONT};word-break:keep-all;overflow-wrap:break-word;`;
+  div.innerHTML = `
+  <div style="padding:36px 26px 34px;">
+    <div style="font-size:18px;font-weight:700;color:#4e5968;line-height:1.5;">${t(C.shop.name)}</div>
+    <div style="font-size:26px;font-weight:700;line-height:1.45;margin-top:22px;">${custName?t(custName)+'님 견적서':'견적서'}</div>
+    <div style="font-size:50px;font-weight:800;line-height:1.3;margin-top:2px;">${won(total)}</div>
+    ${totalNote?`<div style="font-size:18px;color:#4e5968;line-height:1.5;margin-top:4px;">${totalNote}</div>`:''}
+  </div>
+  ${gap}
+  <div style="padding:30px 26px 22px;">
+    ${ordered.map(([loc,rows],i)=>`<div style="${i?'margin-top:20px;':''}">
+      ${loc||ordered.length>1?`<div style="font-size:18px;font-weight:700;color:#4e5968;line-height:1.5;margin-bottom:2px;">${t(loc)||'기타'}</div>`:''}
+      ${rows.map(item).join('')}</div>`).join('')}
+  </div>
+  ${gap}
+  <div style="padding:30px 26px 26px;">
+    ${heading('결제 안내')}
+    <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;line-height:1.5;padding:6px 0;"><div>계약금</div><div style="font-weight:700;color:#1b64da;">${won(deposit)}</div></div>
+    <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;line-height:1.5;padding:6px 0;"><div>잔금</div><div>${won(balance)}</div></div>
+    <div style="background:#f2f4f6;border-radius:14px;padding:16px 18px;margin-top:14px;">
+      <div style="font-size:22px;font-weight:700;line-height:1.5;">${t(C.shop.bank)} ${t(C.shop.account)}</div>
+      <div style="font-size:18px;color:#4e5968;line-height:1.5;">예금주 ${t(C.shop.holder)}</div>
+    </div>
+    <div style="font-size:18px;color:#4e5968;line-height:1.6;margin-top:14px;">잔금은 제품 설치 및 시공 완료 후<br>당일 지급을 원칙으로 합니다.</div>
+  </div>
+  ${gap}
+  <div style="padding:30px 26px 24px;">
+    ${heading('계약 정보')}
+    ${line('계약일', dateStr)}
+    ${line('시공주소', t(custAddr))}
+    ${line('담당자', t(C.shop.holder)+' '+t(C.shop.phone))}
+  </div>
+  <div style="background:#f2f4f6;padding:24px 26px 32px;font-size:17px;line-height:1.6;color:#4e5968;">
+    <div style="font-size:18px;font-weight:700;color:#4e5968;margin-bottom:6px;">AS 제외사항</div>
+    ${asRow('커튼','원단 특성상 미세한 잡사·실밥·구김, 제작 치수 미세 오차, 조명에 따른 색상 차이')}
+    ${asRow('블라인드','운송 중 경미한 긁힘·눌림, 하단바·커버 미세 변형, 대형 사이즈 블라인드 미세 울음')}
+    ${asRow('공통','고객 부주의·외부 충격·임의 분해로 인한 손상, 경미한 외관 사항')}
+    <div style="margin-top:8px;">기능상 하자 또는 시공상 명백한 하자는<br>제외사항에 해당하지 않습니다.</div>
+  </div>`;
+  document.body.appendChild(div);
+
+  try{
+    // 글꼴 다운로드가 느리거나 실패하면 휴대폰 기본 글꼴로 진행
+    await Promise.race([
+      Promise.all([500,600,700,800,400].map(w=>document.fonts.load(`${w} 16px Pretendard`, div.textContent))).catch(()=>{}),
+      new Promise(r=>setTimeout(r,3000))
+    ]);
+    const canvas = await html2canvas(div, {scale:2.5, useCORS:true, backgroundColor:'#ffffff'});
+    const blob = await new Promise(r=>canvas.toBlob(r,'image/png'));
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '퓨어커튼_견적서_' + now.getFullYear().toString().slice(2) + two(now.getMonth()+1) + two(now.getDate()) + two(now.getHours()) + two(now.getMinutes()) + '.png';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    alert('견적서 이미지가 저장되었습니다!\n갤러리에서 확인 후 문자로 전송해 주세요 😊');
+  } catch(e){
+    alert('견적서 이미지를 만들지 못했습니다. 인터넷 연결을 확인해 주세요.');
+  } finally {
+    div.remove();
+  }
+}
+
+// ─── 속지커튼 ────────────────────────────────────────────────
+function initSokji(){
+  const sel=document.getElementById('s-fabric');
+  sel.innerHTML=C.sokji.fabrics.map((f,i)=>`<option value="${i}">${f.name}</option>`).join('');
+  calcSokji();
+}
+function getSokjiInstall(w){
+  for(const f of C.sokji.fees) if(w>=f.minW && w<=f.maxW) return f.fee;
+  return C.sokji.fees[C.sokji.fees.length-1].fee;
+}
+function calcSokji(){
+  const w=+document.getElementById('s-width').value;
+  const h=+document.getElementById('s-height').value||0;
+  const fi=+document.getElementById('s-fabric').value;
+  if(!w||w<=0){ document.getElementById('s-result').style.display='none'; return; }
+  const fab=C.sokji.fabrics[fi];
+  const yardsRaw=(w+200)*2/900;
+  const yards=r2(yardsRaw);
+  const fee=getSokjiInstall(w);
+  const visit = document.getElementById('s-opt-visit')?.checked ? 20000 : 0;
+  // 속지 기장 추가: 255cm 초과 시 초과 cm당 원단가 × 10%
+  const hExtra = h>255 ? (h-255)*fab.price*0.1 : 0;
+  const total=r100(yardsRaw*fab.price+fee+visit+hExtra);
+  document.getElementById('s-yards').textContent=yards+'야드';
+  const hRow=document.getElementById('s-height-surcharge-row');
+  const hVal=document.getElementById('s-height-surcharge');
+  if(hRow&&hVal){ hRow.style.display=hExtra>0?'flex':'none'; hVal.textContent=won(hExtra)+' (+'+( h-255)+'cm)'; }
+  document.getElementById('s-total').textContent=won(total);
+  document.getElementById('s-result').style.display='block';
+}
+function makeSokji(){
+  const w=+document.getElementById('s-width').value;
+  if(!w||w<=0){ alert('가로 사이즈를 입력해주세요.'); return null; }
+  const h=+document.getElementById('s-height').value||0;
+  const fi=+document.getElementById('s-fabric').value;
+  const fab=C.sokji.fabrics[fi];
+  const yardsRaw=(w+200)*2/900;
+  const yards=r2(yardsRaw);
+  const fee=getSokjiInstall(w);
+  const visit = document.getElementById('s-opt-visit')?.checked ? 20000 : 0;
+  const hExtra = h>255 ? (h-255)*fab.price*0.1 : 0;
+  const total=r100(yardsRaw*fab.price+fee+visit+hExtra);
+  const pleat = document.getElementById('s-pleat')?.value || '';
+  const hyung = document.getElementById('s-opt-hyung')?.value || '';
+  const open_ = document.getElementById('s-open')?.value || '';
+  const opts = [pleat, hyung, open_].filter(Boolean);
+  const visitLabel = document.getElementById('s-opt-visit')?.checked ? '출장비' : '';
+  const location = document.getElementById('s-location')?.value || '';
+  const allOpts = [...opts, visitLabel].filter(Boolean);
+  const nameStr = [location, fab.name, ...allOpts].filter(Boolean).join(' / ');
+  const heightNote = h>255 ? ` · 기장${h}cm(+${h-255}cm)` : (h>0?` · 기장${h}cm`:'');
+  return {name:nameStr, price:total,
+    detail:`가로 ${w.toLocaleString()}mm · ${yards}야드${heightNote}`};
+}
+
+// ─── 암막커튼 ────────────────────────────────────────────────
+function initAmmak(){
+  const sel=document.getElementById('a-fabric');
+  sel.innerHTML=C.ammak.fabrics.map((f,i)=>`<option value="${i}">${f.name}</option>`).join('');
+  calcAmmak();
+}
+function getPanels(w){
+  if(!C.ammak.widthFees) return 1;
+  for(const f of C.ammak.widthFees) if(w>=f.minW && w<=f.maxW) return f.panels;
+  return C.ammak.widthFees[C.ammak.widthFees.length-1].panels;
+}
+function getAmmakFee(panels){
+  if(!C.ammak.widthFees) return 0;
+  const found = C.ammak.widthFees.find(f=>f.panels===panels);
+  return found ? found.fee : C.ammak.widthFees[C.ammak.widthFees.length-1].fee;
+}
+function heightSurchargeSokgji(h, fabricCost){
+  // 겉지: 250cm 이상부터 20cm당 원단원가 10% 추가
+  if(h<250) return 0;
+  const steps = Math.floor((h-250)/20)+1;
+  return steps * fabricCost * 0.1;
+}
+function calcAmmak(){
+  const w=+document.getElementById('a-width').value;
+  const h=+document.getElementById('a-height').value||0;
+  const fi=+document.getElementById('a-fabric').value;
+  if(!w||w<=0){ document.getElementById('a-result').style.display='none'; return; }
+  const fab=C.ammak.fabrics[fi];
+  const panels=getPanels(w);
+  const fee=getAmmakFee(panels);
+  const visit = document.getElementById('a-opt-visit')?.checked ? 20000 : 0;
+  const fabricCost=panels*fab.price;
+  const hExtra=heightSurchargeSokgji(h, fabricCost);
+  const total=r100(fabricCost+fee+visit+hExtra);
+  document.getElementById('a-panels').textContent=panels+'폭';
+  const hRow=document.getElementById('a-height-surcharge-row');
+  const hVal=document.getElementById('a-height-surcharge');
+  if(hRow&&hVal){ hRow.style.display=hExtra>0?'flex':'none'; hVal.textContent=won(hExtra); }
+  document.getElementById('a-total').textContent=won(total);
+  document.getElementById('a-result').style.display='block';
+}
+function makeAmmak(){
+  const w=+document.getElementById('a-width').value;
+  if(!w||w<=0){ alert('가로 사이즈를 입력해주세요.'); return null; }
+  const h=+document.getElementById('a-height').value||0;
+  const fi=+document.getElementById('a-fabric').value;
+  const fab=C.ammak.fabrics[fi];
+  const panels=getPanels(w);
+  const fee=getAmmakFee(panels);
+  const visit = document.getElementById('a-opt-visit')?.checked ? 20000 : 0;
+  const fabricCost=panels*fab.price;
+  const hExtra=heightSurchargeSokgji(h, fabricCost);
+  const total=r100(fabricCost+fee+visit+hExtra);
+  const pleat = document.getElementById('a-pleat')?.value || '';
+  const hyung = document.getElementById('a-opt-hyung')?.value || '';
+  const open_ = document.getElementById('a-open')?.value || '';
+  const opts = [pleat, hyung, open_].filter(Boolean);
+  const visitLabel = document.getElementById('a-opt-visit')?.checked ? '출장비' : '';
+  const location = document.getElementById('a-location')?.value || '';
+  const allOpts = [...opts, visitLabel].filter(Boolean);
+  const nameStr = [location, fab.name, panels+'폭', ...allOpts].filter(Boolean).join(' / ');
+  const heightNote = h>0 ? ` · 기장${h}cm` : '';
+  return {name:nameStr, price:total,
+    detail:`가로 ${w.toLocaleString()}mm · ${panels}폭${heightNote}`};
+}
+
+// ─── 나비주름 ────────────────────────────────────────────────
+function initNabi(){
+  const sel=document.getElementById('n-fabric');
+  sel.innerHTML=C.nabi.fabrics.map((f,i)=>`<option value="${i}">${f.name}</option>`).join('');
+  calcNabi();
+}
+function calcNabi(){
+  const type=document.getElementById('n-type').value;
+  const w=+document.getElementById('n-width').value;
+  const h=+document.getElementById('n-height').value||0;
+  const fi=+document.getElementById('n-fabric').value;
+  if(!w||w<=0){ document.getElementById('n-result').style.display='none'; return; }
+  const fab=C.nabi.fabrics[fi];
+  const raw= type==='소폭' ? (w+200)*2/1500 : w*2.2/900;
+  const panels=nabiRound(raw);
+  const fee=getAmmakFee(panels);
+  const visit = document.getElementById('n-opt-visit')?.checked ? 20000 : 0;
+  const fabricCost=panels*fab.price;
+  const hExtra=heightSurchargeSokgji(h, fabricCost);
+  const total=r100(fabricCost+fee+visit+hExtra);
+  document.getElementById('n-type-r').textContent=type==='소폭'?'소폭나비':'대폭나비';
+  document.getElementById('n-panels').textContent=panels+'폭';
+  const hRow=document.getElementById('n-height-surcharge-row');
+  const hVal=document.getElementById('n-height-surcharge');
+  if(hRow&&hVal){ hRow.style.display=hExtra>0?'flex':'none'; hVal.textContent=won(hExtra); }
+  document.getElementById('n-total').textContent=won(total);
+  document.getElementById('n-result').style.display='block';
+}
+function makeNabi(){
+  const type=document.getElementById('n-type').value;
+  const w=+document.getElementById('n-width').value;
+  if(!w||w<=0){ alert('가로 사이즈를 입력해주세요.'); return null; }
+  const h=+document.getElementById('n-height').value||0;
+  const fi=+document.getElementById('n-fabric').value;
+  const fab=C.nabi.fabrics[fi];
+  const raw= type==='소폭' ? (w+200)*2/1500 : w*2.2/900;
+  const panels=nabiRound(raw);
+  const fee=getAmmakFee(panels);
+  const visit = document.getElementById('n-opt-visit')?.checked ? 20000 : 0;
+  const fabricCost=panels*fab.price;
+  const hExtra=heightSurchargeSokgji(h, fabricCost);
+  const total=r100(fabricCost+fee+visit+hExtra);
+  const pleat = document.getElementById('n-pleat')?.value || '';
+  const hyung = document.getElementById('n-opt-hyung')?.value || '';
+  const open_ = document.getElementById('n-open')?.value || '';
+  const opts = [pleat, hyung, open_].filter(Boolean);
+  const visitLabel = document.getElementById('n-opt-visit')?.checked ? '출장비' : '';
+  const location = document.getElementById('n-location')?.value || '';
+  const allOpts = [...opts, visitLabel].filter(Boolean);
+  const nameStr = [location, fab.name, panels+'폭', ...allOpts].filter(Boolean).join(' / ');
+  const heightNote = h>0 ? ` · 기장${h}cm` : '';
+  return {name:nameStr, price:total,
+    detail:`가로 ${w.toLocaleString()}mm · ${panels}폭${heightNote}`};
+}
+
+// ─── 로만쉐이드 ──────────────────────────────────────────────
+function initRoman(){
+  if(!C.roman) C.roman = deepCopy(DEFAULT.roman);
+  const sel = document.getElementById('rm-fabric');
+  sel.innerHTML = C.roman.fabrics.map((f,i)=>`<option value="${i}">${f.name}</option>`).join('');
+  calcRoman();
+}
+function getRomanInstall(wcm){
+  for(const f of C.roman.fees) if(wcm>=f.minW && wcm<=f.maxW) return f.fee;
+  return C.roman.fees[C.roman.fees.length-1].fee;
+}
+function calcRomanCore(){
+  const rm = C.roman;
+  const w = +document.getElementById('rm-width').value;
+  const hRaw = +document.getElementById('rm-height').value;
+  const fi = +document.getElementById('rm-fabric').value;
+  if(!w||w<=0) return null;
+  const fab = rm.fabrics[fi];
+  if(!fab) return null;
+  const h = Math.max(hRaw||rm.baseH, rm.baseH);
+  const wSteps = w > rm.baseW ? Math.ceil((w - rm.baseW) / rm.wStep) : 0;
+  const hSteps = h > rm.baseH ? Math.ceil((h - rm.baseH) / rm.hStep) : 0;
+  const basePrice = fab.price;
+  const wExtra = wSteps * rm.wPrice;
+  const hExtra = hSteps * rm.hPrice;
+  const combo = document.getElementById('rm-combo')?.checked ? rm.comboPrice : 0;
+  const install = getRomanInstall(w);
+  const visit = document.getElementById('rm-opt-visit')?.checked ? 20000 : 0;
+  const total = r100(basePrice + wExtra + hExtra + combo + install + visit);
+  return {fab, w, h, hRaw, basePrice, wExtra, hExtra, wSteps, hSteps, combo, install, visit, total};
+}
+function calcRoman(){
+  const d = calcRomanCore();
+  if(!d){ document.getElementById('rm-result').style.display='none'; return; }
+  document.getElementById('rm-base').textContent = won(d.basePrice);
+  const wr=document.getElementById('rm-wextra-row');
+  const hr=document.getElementById('rm-hextra-row');
+  document.getElementById('rm-wextra').textContent = won(d.wExtra)+` (+${d.wSteps}×${C.roman.wStep}cm)`;
+  document.getElementById('rm-hextra').textContent = won(d.hExtra)+` (+${d.hSteps}×${C.roman.hStep}cm)`;
+  if(wr) wr.style.display = d.wExtra>0 ? 'flex' : 'none';
+  if(hr) hr.style.display = d.hExtra>0 ? 'flex' : 'none';
+  document.getElementById('rm-install').textContent = won(d.install);
+  document.getElementById('rm-total').textContent = won(d.total);
+  document.getElementById('rm-result').style.display = 'block';
+}
+function makeRoman(){
+  const d = calcRomanCore();
+  if(!d){ alert('가로 사이즈를 입력해주세요.'); return null; }
+  const location = document.getElementById('rm-location')?.value||'';
+  const combo = document.getElementById('rm-combo')?.checked ? '콤비줄' : '';
+  const visit = document.getElementById('rm-opt-visit')?.checked ? '출장비' : '';
+  const opts = [combo, visit].filter(Boolean);
+  const nameStr = [location, '로만쉐이드', d.fab.name, ...opts].filter(Boolean).join(' / ');
+  return {name:nameStr, price:d.total,
+    detail:`${d.w}×${d.h}cm`+(d.hRaw<C.roman.baseH&&d.hRaw>0?` (입력${d.hRaw}→최소${C.roman.baseH})`:'')};
+}
+
+// ─── 블라인드 ────────────────────────────────────────────────
+function initBlind(){ updateBlindSelect(); updateBlindFabric(); renderBlindOpts(); calcBlind(); }
+function onBlindTypeChange(){ updateBlindFabric(); renderBlindOpts(); calcBlind(); }
+function updateBlindSelect(){
+  const sel = document.getElementById('b-type');
+  const cur = sel.value;
+  sel.innerHTML = (C.blindOrder||Object.keys(C.blind.fabrics))
+    .map(t=>`<option value="${t}">${t}</option>`).join('');
+  if(cur && [...sel.options].some(o=>o.value===cur)) sel.value=cur;
+}
+function updateBlindFabric(){
+  const type=document.getElementById('b-type').value;
+  const sel=document.getElementById('b-fabric');
+  const list=C.blind.fabrics[type]||[];
+  sel.innerHTML=list.map((f,i)=>`<option value="${i}">${f.name}</option>`).join('');
+}
+function renderBlindOpts(){
+  const type=document.getElementById('b-type').value;
+  const extras=C.blind.extras[type]||[];
+  const el=document.getElementById('b-opts');
+  if(!extras.length){ el.innerHTML='<div style="color:#aaa;font-size:12.5px">부가서비스 없음</div>'; return; }
+  el.innerHTML=extras.map(e=>{
+    const needQty=(e.unit==='개'||e.unit==='창');
+    return `<div class="opt-item">
+      <input type="checkbox" id="ex-${e.id}" onchange="calcBlind()">
+      <label for="ex-${e.id}">${e.name}<span style="color:#888;font-size:11.5px"> (${e.unit}당 ${e.price.toLocaleString()}원)</span></label>
+      ${needQty?`<input type="number" class="opt-qty" id="exq-${e.id}" value="1" min="1" oninput="calcBlind()" placeholder="수량">`:''}
+    </div>`;
+  }).join('');
+}
+function getBlindInstallFee(wcm){
+  for(const f of C.blind.fees) if(wcm>=(f.minW||0) && wcm<=f.maxW) return f.fee;
+  return C.blind.fees[C.blind.fees.length-1].fee;
+}
+function calcBlindCore(){
+  const type=document.getElementById('b-type').value;
+  const wcm=+document.getElementById('b-width').value;
+  const hcm=+document.getElementById('b-height').value;
+  const fi=+document.getElementById('b-fabric').value;
+  if(!wcm||wcm<=0||!hcm||hcm<=0) return null;
+  const ti=C.blind.typeInfo[type];
+  const fab=C.blind.fabrics[type]?.[fi];
+  if(!fab) return null;
+  const effH=ti.baseH?Math.max(hcm,ti.baseH):hcm;
+  const rawCov=ceil1((wcm/100)*(effH/100)*ti.cov);
+  const cov=Math.max(rawCov, ti.minCov||2);
+  const fabCost=cov*fab.price;
+  const install=getBlindInstallFee(wcm);
+  const extras=C.blind.extras[type]||[];
+  let extraCost=0, extraNames=[];
+  extras.forEach(e=>{
+    const cb=document.getElementById('ex-'+e.id);
+    if(cb&&cb.checked){
+      const qel=document.getElementById('exq-'+e.id);
+      const qty=qel?+qel.value||1:1;
+      let cost=0;
+      if(e.unit==='m')     cost=Math.ceil(wcm/100)*e.price;
+      else if(e.unit==='회배') cost=cov*e.price;
+      else                 cost=qty*e.price;
+      extraCost+=cost; extraNames.push(e.name);
+    }
+  });
+  const visitCost = document.getElementById('b-opt-visit')?.checked ? 20000 : 0;
+  return {type,fab,cov,fabCost,install,extraCost,extraNames,visitCost,total:r100(fabCost+install+extraCost+visitCost),wcm,hcm};
+}
+function calcBlind(){
+  const d=calcBlindCore();
+  if(!d){ document.getElementById('b-result').style.display='none'; return; }
+  document.getElementById('b-cov').textContent=d.cov+'회배';
+  document.getElementById('b-fab-cost').textContent=won(r100(d.fabCost));
+  document.getElementById('b-install').textContent=won(d.install);
+  document.getElementById('b-extra').textContent=won(r100(d.extraCost));
+  document.getElementById('b-total').textContent=won(d.total);
+  document.getElementById('b-result').style.display='block';
+}
+function makeBlind(){
+  const d=calcBlindCore();
+  if(!d){ alert('가로/세로 사이즈를 입력해주세요.'); return null; }
+  const handle = document.getElementById('b-handle')?.value || '';
+  const extraParts = [...d.extraNames];
+  if(handle) extraParts.push(handle);
+  let det=`${d.wcm}×${d.hcm}cm · 회배 ${d.cov}`;
+  if(extraParts.length) det+=' · '+extraParts.join(', ');
+  const location = document.getElementById('b-location')?.value || '';
+  const nameParts = [location, d.type, d.fab.name].filter(Boolean);
+  if(handle) nameParts.push(handle);
+  if(d.visitCost) nameParts.push('출장비');
+  return {name:nameParts.join(' / '), price:d.total, detail:det};
+}
+
+// ─── 전동레일 ────────────────────────────────────────────────
+function initRail(){
+  const sel=document.getElementById('r-type');
+  sel.innerHTML=C.rail.items.map((it,i)=>`<option value="${i}">${it.name}</option>`).join('');
+  calcRail();
+}
+function calcRail(){
+  const i=+document.getElementById('r-type').value;
+  const qty=+document.getElementById('r-qty').value||1;
+  if(!C.rail.items[i]) return;
+  const it=C.rail.items[i];
+  const total=r100(it.price*qty);
+  document.getElementById('r-unit').textContent=won(it.price);
+  document.getElementById('r-qty-r').textContent=qty+'개';
+  document.getElementById('r-total').textContent=won(total);
+  document.getElementById('r-result').style.display='block';
+}
+function makeRail(){
+  const i=+document.getElementById('r-type').value;
+  const qty=+document.getElementById('r-qty').value||1;
+  if(!C.rail.items[i]){ alert('레일을 선택해주세요.'); return null; }
+  const it=C.rail.items[i];
+  return {name:`전동레일 - ${it.name}`, price:it.price*qty, detail:`단가 ${won(it.price)} × ${qty}개`};
+}
+
+// ─── 부자재 ─────────────────────────────────────────────────
+function initParts(){
+  if(!C.parts) C.parts={items:[]};
+  const sel=document.getElementById('p-type');
+  if(!sel) return;
+  sel.innerHTML=C.parts.items.map((it,i)=>`<option value="${i}">${it.name} (${it.price.toLocaleString()}원)</option>`).join('');
+  calcParts();
+}
+function calcParts(){
+  if(!C.parts) return;
+  const i=+document.getElementById('p-type').value;
+  const qty=+document.getElementById('p-qty').value||1;
+  if(!C.parts.items[i]) return;
+  const it=C.parts.items[i];
+  const total=r100(it.price*qty);
+  document.getElementById('p-unit').textContent=won(it.price);
+  document.getElementById('p-qty-r').textContent=qty+'개';
+  document.getElementById('p-total').textContent=won(total);
+  document.getElementById('p-result').style.display='block';
+}
+function makeParts(){
+  if(!C.parts||!C.parts.items.length){ alert('부자재를 먼저 관리자 설정에서 추가해주세요.'); return null; }
+  const i=+document.getElementById('p-type').value;
+  const qty=+document.getElementById('p-qty').value||1;
+  if(!C.parts.items[i]){ alert('제품을 선택해주세요.'); return null; }
+  const it=C.parts.items[i];
+  const location=document.getElementById('p-location')?.value||'';
+  const total=r100(it.price*qty);
+  const nameStr=[location,it.name].filter(Boolean).join(' / ');
+  return {name:nameStr, price:total, detail:`단가 ${won(it.price)} × ${qty}개`};
+}
+
+// ─── ADD QUOTE ───────────────────────────────────────────────
+function addQuote(t){
+  const makers={sokji:makeSokji, ammak:makeAmmak, nabi:makeNabi, roman:makeRoman, blind:makeBlind, rail:makeRail, parts:makeParts};
+  const q=makers[t]();
+  const kind={sokji:'속지커튼', ammak:'겉지커튼', nabi:'겉지커튼'}[t];
+  if(q){ if(kind) q.kind=kind; quotes.push(q); renderQuotes(); }
+}
+
+// ─── ADMIN PANEL ─────────────────────────────────────────────
+// 관리자 비밀번호
+const ADMIN_PW = '1234'; // 기본 비밀번호
+function openAdmin(){
+  const pw = prompt('관리자 비밀번호를 입력하세요');
+  if(pw === null) return;
+  const saved = localStorage.getItem('adminPw') || ADMIN_PW;
+  if(pw !== saved){ alert('비밀번호가 틀렸습니다.'); return; }
+  document.getElementById('admin-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+  renderAdmin();
+}
+function closeAdmin(){ document.getElementById('admin-panel').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); }
+
+// 10분 미사용시 견적 초기화 + sessionStorage로 유지
+const IDLE_MS = 10 * 60 * 1000;
+let idleTimer;
+function resetIdleTimer(){
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(()=>{
+    quotes = [];
+    renderQuotes();
+    localStorage.removeItem('quoteData');
+    localStorage.removeItem('quoteTime');
+  }, IDLE_MS);
+}
+['click','touchstart','keydown','scroll'].forEach(e=> document.addEventListener(e, resetIdleTimer, {passive:true}));
+resetIdleTimer();
+
+function saveQuotes(){
+  localStorage.setItem('quoteData', JSON.stringify(quotes));
+  localStorage.setItem('quoteTime', Date.now());
+}
+function loadQuotes(){
+  try{
+    const t = parseInt(localStorage.getItem('quoteTime')||'0');
+    const d = localStorage.getItem('quoteData');
+    if(d && Date.now()-t < 10*60*1000) quotes = JSON.parse(d);
+    else { localStorage.removeItem('quoteData'); localStorage.removeItem('quoteTime'); quotes=[]; }
+  } catch(e){ quotes=[]; }
+}
+
+function renderAdmin(){
+  const el=document.getElementById('admin-body');
+  el.innerHTML=`
+  ${admShop()}
+  ${admTabOrder()}
+  ${admSokji()}
+  ${admAmmak()}
+  ${admNabi()}
+  ${admBlind()}
+  ${admRoman()}
+  ${admRail()}
+  ${admParts()}
+  <div class="adm-sec">
+    <div style="margin-bottom:10px">
+      <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:6px;">관리자 비밀번호 변경</div>
+      <div style="display:flex;gap:7px">
+        <input type="password" id="new-pw" placeholder="새 비밀번호" style="flex:1;padding:7px 10px;border:1.5px solid #d8dde5;border-radius:6px;font-size:13px;">
+        <button class="btn btn-primary" onclick="changePw()">변경</button>
+      </div>
+    </div>
+    <button class="btn btn-secondary" onclick="resetC()" style="width:100%">⚠ 모든 설정 초기화</button>
+  </div>`;
+}
+
+function admFabricRows(key, arr, unitLabel, extraCb){
+  return arr.map((f,i)=>`
+  <div class="pi">
+    <input type="text" value="${esc(f.name)}" onchange="C.${key}[${i}].name=this.value;saveC();initAll()">
+    <input type="number" value="${f.price}" onchange="C.${key}[${i}].price=+this.value||0;saveC();initAll()">
+    <span class="unit">${unitLabel}</span>
+    <button class="btn btn-danger" onclick="${extraCb||''}C.${key}.splice(${i},1);saveC();initAll();renderAdmin()">삭제</button>
+  </div>`).join('');
+}
+
+function admTabOrder(){
+  const order = C.tabOrder || DEFAULT.tabOrder;
+  return `<div class="adm-sec">
+  <h3>탭 순서</h3>
+  ${order.map((key,i)=>{
+    const def = TAB_DEFS.find(d=>d.key===key);
+    if(!def) return '';
+    return `<div class="pi" style="justify-content:space-between;">
+      <span style="font-size:13px;font-weight:600;">${def.label}</span>
+      <div style="display:flex;gap:4px;">
+        <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveTabOrder(${i},-1)">▲</button>
+        <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveTabOrder(${i},1)">▼</button>
+      </div>
+    </div>`;
+  }).join('')}
+  </div>`;
+}
+function moveTabOrder(i,dir){
+  if(moveArr(C.tabOrder,i,dir)){ saveC(); renderTabs(); renderAdmin(); }
+}
+
+function admShop(){
+  if(!C.shop) C.shop=deepCopy(DEFAULT.shop);
+  return `<div class="adm-sec">
+  <h3>업체 정보</h3>
+  <div class="pi" style="flex-direction:column;align-items:stretch;gap:7px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="unit" style="width:70px;flex-shrink:0;">업체명</span>
+      <input type="text" value="${esc(C.shop.name)}" onchange="C.shop.name=this.value;saveC();updateShopHeader()">
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="unit" style="width:70px;flex-shrink:0;">전화번호</span>
+      <input type="text" value="${esc(C.shop.phone)}" onchange="C.shop.phone=this.value;saveC();updateShopHeader()">
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="unit" style="width:70px;flex-shrink:0;">은행명</span>
+      <input type="text" value="${esc(C.shop.bank)}" onchange="C.shop.bank=this.value;saveC();updateShopHeader()">
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="unit" style="width:70px;flex-shrink:0;">계좌번호</span>
+      <input type="text" value="${esc(C.shop.account)}" onchange="C.shop.account=this.value;saveC();updateShopHeader()">
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="unit" style="width:70px;flex-shrink:0;">예금주</span>
+      <input type="text" value="${esc(C.shop.holder)}" onchange="C.shop.holder=this.value;saveC();updateShopHeader()">
+    </div>
+  </div>
+  </div>`;
+}
+// ─── 원단가 조정 ─────────────────────────────────────────────
+const adjPicked = new Set();
+const adjUndoStack = {};
+function adjList(key){ return key.startsWith('blind:') ? C.blind.fabrics[key.slice(6)] : C[key].fabrics; }
+function adjRefresh(key){
+  saveC();
+  if(key.startsWith('blind:')){ updateBlindFabric(); calcBlind(); }
+  else ({sokji:initSokji, ammak:initAmmak, nabi:initNabi, roman:initRoman})[key]();
+  renderAdmin();
+}
+function adjCheck(key,i){
+  return `<input type="checkbox" class="adj-check" aria-label="가격 조정할 원단 선택" ${adjPicked.has(adjList(key)[i])?'checked':''} onchange="adjPick('${key}',${i},this.checked)">`;
+}
+function adjPick(key,i,on){ const f=adjList(key)[i]; on?adjPicked.add(f):adjPicked.delete(f); renderAdmin(); }
+function adjPickAll(key,on){ adjList(key).forEach(f=>on?adjPicked.add(f):adjPicked.delete(f)); renderAdmin(); }
+function adjBar(key){
+  const list=adjList(key), n=list.filter(f=>adjPicked.has(f)).length, undo=(adjUndoStack[key]||[]).length;
+  if(!list.length) return '';
+  const btn=(label,val,type)=>`<button class="btn btn-secondary" ${n?'':'disabled'} onclick="adjApply('${key}',${val},'${type}')">${label}</button>`;
+  return `<div class="adj-bar">
+    <label><input type="checkbox" ${n===list.length?'checked':''} onchange="adjPickAll('${key}',this.checked)"> 전체 선택${n?` (${n}개 선택됨)`:''}</label>
+    <div class="adj-btns">${btn('-10%',-10,'pct')}${btn('-1천원',-1000,'add')}${btn('+1천원',1000,'add')}${btn('+10%',10,'pct')}</div>
+    ${undo?`<button class="btn btn-secondary adj-undo" onclick="adjUndo('${key}')">방금 바꾼 가격 되돌리기</button>`:''}
+  </div>`;
+}
+function adjApply(key,val,type){
+  const picked=adjList(key).filter(f=>adjPicked.has(f));
+  (adjUndoStack[key] ||= []).push(picked.map(f=>[f,f.price]));
+  picked.forEach(f=>{ f.price=Math.max(0, type==='pct' ? Math.round(f.price*(100+val)/1000)*10 : f.price+val); });
+  adjRefresh(key);
+}
+function adjUndo(key){ adjUndoStack[key].pop().forEach(([f,price])=>{ f.price=price; }); adjRefresh(key); }
+
+function admSokji(){
+  return `<div class="adm-sec">
+  <h3>속지커튼 원단 목록</h3>
+  ${adjBar('sokji')}
+  ${C.sokji.fabrics.map((f,i)=>`
+  <div class="pi fab">
+    ${adjCheck('sokji',i)}
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveSokjiFab(${i},-1)">▲</button>
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveSokjiFab(${i},1)">▼</button>
+    <input type="text" value="${esc(f.name)}" onchange="C.sokji.fabrics[${i}].name=this.value;saveC();initSokji()">
+    <input type="number" value="${f.price}" onchange="C.sokji.fabrics[${i}].price=+this.value||0;saveC();initSokji()">
+    <span class="unit">원/야드</span>
+    <button class="btn btn-danger" onclick="C.sokji.fabrics.splice(${i},1);saveC();initSokji();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="ns-name" placeholder="원단명">
+    <input type="number" id="ns-price" placeholder="단가">
+    <button class="btn btn-primary" onclick="addSokjiFab()">추가</button>
+  </div>
+  <h3 style="margin-top:12px">시공비 (가로 기준)</h3>
+  ${C.sokji.fees.map((f,i)=>`
+  <div class="pi" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" value="${f.minW}" placeholder="최소(mm)" style="width:80px" onchange="C.sokji.fees[${i}].minW=+this.value||0;saveC()">
+    <span class="unit">~</span>
+    <input type="number" value="${f.maxW===99999?'':f.maxW}" placeholder="최대(mm)" style="width:80px" onchange="C.sokji.fees[${i}].maxW=+this.value||99999;saveC()">
+    <input type="number" value="${f.fee}" placeholder="시공비" style="width:90px" onchange="C.sokji.fees[${i}].fee=+this.value||0;saveC()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.sokji.fees.splice(${i},1);saveC();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" id="nsf-minw" placeholder="최소(mm)" style="width:80px">
+    <input type="number" id="nsf-maxw" placeholder="최대(mm)" style="width:80px">
+    <input type="number" id="nsf-fee" placeholder="시공비" style="width:90px">
+    <button class="btn btn-primary" onclick="addSokjiFee()">추가</button>
+  </div>
+  </div>`;
+}
+function addSokjiFab(){
+  const n=document.getElementById('ns-name').value.trim();
+  const p=+document.getElementById('ns-price').value;
+  if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
+  C.sokji.fabrics.push({name:n,price:p}); saveC(); initSokji(); renderAdmin();
+}
+
+function admAmmak(){
+  if(!C.ammak.widthFees) C.ammak.widthFees=[];
+  return `<div class="adm-sec">
+  <h3>암막커튼 원단 목록</h3>
+  ${adjBar('ammak')}
+  ${C.ammak.fabrics.map((f,i)=>`
+  <div class="pi fab">
+    ${adjCheck('ammak',i)}
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveAmmakFab(${i},-1)">▲</button>
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveAmmakFab(${i},1)">▼</button>
+    <input type="text" value="${esc(f.name)}" onchange="C.ammak.fabrics[${i}].name=this.value;saveC();initAmmak()">
+    <input type="number" value="${f.price}" onchange="C.ammak.fabrics[${i}].price=+this.value||0;saveC();initAmmak()">
+    <span class="unit">원/폭</span>
+    <button class="btn btn-danger" onclick="C.ammak.fabrics.splice(${i},1);saveC();initAmmak();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="na-name" placeholder="원단명">
+    <input type="number" id="na-price" placeholder="단가">
+    <button class="btn btn-primary" onclick="addAmmakFab()">추가</button>
+  </div>
+  <h3 style="margin-top:12px">폭수/시공비 (가로 기준)</h3>
+  <div style="font-size:11px;color:#888;margin-bottom:6px;">최소mm ~ 최대mm / 폭수 / 시공비</div>
+  ${C.ammak.widthFees.map((f,i)=>`
+  <div class="pi" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" value="${f.minW}" placeholder="최소mm" style="width:70px" onchange="C.ammak.widthFees[${i}].minW=+this.value||0;saveC()">
+    <span class="unit">~</span>
+    <input type="number" value="${f.maxW}" placeholder="최대mm" style="width:70px" onchange="C.ammak.widthFees[${i}].maxW=+this.value||0;saveC()">
+    <input type="number" value="${f.panels}" placeholder="폭" style="width:50px" onchange="C.ammak.widthFees[${i}].panels=+this.value||1;saveC()">
+    <span class="unit">폭</span>
+    <input type="number" value="${f.fee}" placeholder="시공비" style="width:80px" onchange="C.ammak.widthFees[${i}].fee=+this.value||0;saveC()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.ammak.widthFees.splice(${i},1);saveC();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" id="naw-minw" placeholder="최소mm" style="width:70px">
+    <input type="number" id="naw-maxw" placeholder="최대mm" style="width:70px">
+    <input type="number" id="naw-panels" placeholder="폭" style="width:50px">
+    <input type="number" id="naw-fee" placeholder="시공비" style="width:80px">
+    <button class="btn btn-primary" onclick="addAmmakWidthFee()">추가</button>
+  </div>
+  </div>`;
+}
+function addAmmakWidthFee(){
+  if(!C.ammak.widthFees) C.ammak.widthFees=[];
+  const minW=+document.getElementById('naw-minw').value||0;
+  const maxW=+document.getElementById('naw-maxw').value||0;
+  const panels=+document.getElementById('naw-panels').value||1;
+  const fee=+document.getElementById('naw-fee').value||0;
+  if(!maxW||!fee){ alert('최대mm와 시공비를 입력하세요'); return; }
+  C.ammak.widthFees.push({minW,maxW,panels,fee}); saveC(); renderAdmin();
+}
+function addAmmakFab(){
+  const n=document.getElementById('na-name').value.trim();
+  const p=+document.getElementById('na-price').value;
+  if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
+  C.ammak.fabrics.push({name:n,price:p}); saveC(); initAmmak(); renderAdmin();
+}
+
+function admNabi(){
+  return `<div class="adm-sec">
+  <h3>나비주름 원단 목록</h3>
+  ${adjBar('nabi')}
+  ${C.nabi.fabrics.map((f,i)=>`
+  <div class="pi fab">
+    ${adjCheck('nabi',i)}
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveNabiFab(${i},-1)">▲</button>
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveNabiFab(${i},1)">▼</button>
+    <input type="text" value="${esc(f.name)}" onchange="C.nabi.fabrics[${i}].name=this.value;saveC();initNabi()">
+    <input type="number" value="${f.price}" onchange="C.nabi.fabrics[${i}].price=+this.value||0;saveC();initNabi()">
+    <span class="unit">원/폭</span>
+    <button class="btn btn-danger" onclick="C.nabi.fabrics.splice(${i},1);saveC();initNabi();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="nn-name" placeholder="원단명">
+    <input type="number" id="nn-price" placeholder="단가">
+    <button class="btn btn-primary" onclick="addNabiFab()">추가</button>
+  </div>
+  </div>`;
+}
+function addNabiFab(){
+  const n=document.getElementById('nn-name').value.trim();
+  const p=+document.getElementById('nn-price').value;
+  if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
+  C.nabi.fabrics.push({name:n,price:p}); saveC(); initNabi(); renderAdmin();
+}
+
+function admBlind(){
+  if(!C.blindOrder) C.blindOrder=deepCopy(DEFAULT.blindOrder);
+  const types=Object.keys(C.blind.fabrics);
+  return `<div class="adm-sec">
+  <h3>블라인드 종류 순서</h3>
+  ${C.blindOrder.map((t,i)=>`
+  <div class="pi" style="justify-content:space-between;">
+    <span style="font-size:13px;font-weight:600;">${t}</span>
+    <div style="display:flex;gap:4px;">
+      <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveBlindOrder(${i},-1)">▲</button>
+      <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveBlindOrder(${i},1)">▼</button>
+    </div>
+  </div>`).join('')}
+  <h3 style="margin-top:12px">블라인드 단가 목록</h3>
+  ${types.map(type=>`
+  <h4>${type}</h4>
+  ${adjBar('blind:'+type)}
+  ${C.blind.fabrics[type].map((f,i)=>`
+  <div class="pi fab">
+    ${adjCheck('blind:'+type,i)}
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveBlindFab('${type}',${i},-1)">▲</button>
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveBlindFab('${type}',${i},1)">▼</button>
+    <input type="text" value="${esc(f.name)}" onchange="C.blind.fabrics['${type}'][${i}].name=this.value;saveC();updateBlindFabric()">
+    <input type="number" value="${f.price}" onchange="C.blind.fabrics['${type}'][${i}].price=+this.value||0;saveC();updateBlindFabric()">
+    <span class="unit">원/회배</span>
+    <button class="btn btn-danger" onclick="C.blind.fabrics['${type}'].splice(${i},1);saveC();updateBlindFabric();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="nb-${type}-name" placeholder="단가명">
+    <input type="number" id="nb-${type}-price" placeholder="단가">
+    <button class="btn btn-primary" onclick="addBlindFab('${type}')">추가</button>
+  </div>`).join('')}
+  <h3 style="margin-top:12px">블라인드 시공비 (가로 기준)</h3>
+  ${C.blind.fees.map((f,i)=>`
+  <div class="pi" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" value="${f.minW||0}" placeholder="최소(cm)" style="width:80px" onchange="C.blind.fees[${i}].minW=+this.value||0;saveC()">
+    <span class="unit">~</span>
+    <input type="number" value="${f.maxW}" placeholder="최대(cm)" style="width:80px" onchange="C.blind.fees[${i}].maxW=+this.value||0;saveC()">
+    <input type="number" value="${f.fee}" placeholder="시공비" style="width:90px" onchange="C.blind.fees[${i}].fee=+this.value||0;saveC()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.blind.fees.splice(${i},1);saveC();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" id="nbf-minw" placeholder="최소(cm)" style="width:80px">
+    <input type="number" id="nbf-maxw" placeholder="최대(cm)" style="width:80px">
+    <input type="number" id="nbf-fee" placeholder="시공비" style="width:90px">
+    <button class="btn btn-primary" onclick="addBlindFee()">추가</button>
+  </div>
+  </div>`;
+}
+function moveBlindOrder(i, dir){
+  const arr = C.blindOrder;
+  const j = i + dir;
+  if(j<0 || j>=arr.length) return;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  saveC(); updateBlindSelect(); renderAdmin();
+}
+function moveArr(arr,i,dir){ const j=i+dir; if(j<0||j>=arr.length) return false; [arr[i],arr[j]]=[arr[j],arr[i]]; return true; }
+function moveSokjiFab(i,d){ if(moveArr(C.sokji.fabrics,i,d)){saveC();initSokji();renderAdmin();} }
+function moveAmmakFab(i,d){ if(moveArr(C.ammak.fabrics,i,d)){saveC();initAmmak();renderAdmin();} }
+function moveNabiFab(i,d){ if(moveArr(C.nabi.fabrics,i,d)){saveC();initNabi();renderAdmin();} }
+function moveBlindFab(type,i,d){ if(moveArr(C.blind.fabrics[type],i,d)){saveC();updateBlindFabric();renderAdmin();} }
+function moveRomanFab(i,d){ if(moveArr(C.roman.fabrics,i,d)){saveC();initRoman();renderAdmin();} }
+function addBlindFab(type){
+  const n=document.getElementById(`nb-${type}-name`).value.trim();
+  const p=+document.getElementById(`nb-${type}-price`).value;
+  if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
+  if(!C.blind.fabrics[type]) C.blind.fabrics[type]=[];
+  C.blind.fabrics[type].push({name:n,price:p}); saveC(); updateBlindFabric(); renderAdmin();
+}
+
+function admRoman(){
+  if(!C.roman) C.roman = deepCopy(DEFAULT.roman);
+  const rm = C.roman;
+  return `<div class="adm-sec">
+  <h3>로만쉐이드 원단 목록</h3>
+  ${adjBar('roman')}
+  ${rm.fabrics.map((f,i)=>`
+  <div class="pi fab">
+    ${adjCheck('roman',i)}
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveRomanFab(${i},-1)">▲</button>
+    <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveRomanFab(${i},1)">▼</button>
+    <input type="text" value="${esc(f.name)}" onchange="C.roman.fabrics[${i}].name=this.value;saveC();initRoman()">
+    <input type="number" value="${f.price}" onchange="C.roman.fabrics[${i}].price=+this.value||0;saveC();initRoman()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.roman.fabrics.splice(${i},1);saveC();initRoman();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="nrm-name" placeholder="원단명">
+    <input type="number" id="nrm-price" placeholder="기본가">
+    <button class="btn btn-primary" onclick="addRomanFab()">추가</button>
+  </div>
+  <h3 style="margin-top:12px">로만쉐이드 가격 규칙</h3>
+  <div class="pi" style="flex-wrap:wrap;gap:6px;">
+    <span class="unit">기준가로</span><input type="number" value="${rm.baseW}" style="width:70px" onchange="C.roman.baseW=+this.value||0;saveC()"><span class="unit">cm</span>
+    <span class="unit">가로단계</span><input type="number" value="${rm.wStep}" style="width:70px" onchange="C.roman.wStep=+this.value||0;saveC()"><span class="unit">cm마다</span>
+    <input type="number" value="${rm.wPrice}" style="width:80px" onchange="C.roman.wPrice=+this.value||0;saveC()"><span class="unit">원</span>
+  </div>
+  <div class="pi" style="flex-wrap:wrap;gap:6px;">
+    <span class="unit">기준세로</span><input type="number" value="${rm.baseH}" style="width:70px" onchange="C.roman.baseH=+this.value||0;saveC()"><span class="unit">cm</span>
+    <span class="unit">세로단계</span><input type="number" value="${rm.hStep}" style="width:70px" onchange="C.roman.hStep=+this.value||0;saveC()"><span class="unit">cm마다</span>
+    <input type="number" value="${rm.hPrice}" style="width:80px" onchange="C.roman.hPrice=+this.value||0;saveC()"><span class="unit">원</span>
+  </div>
+  <div class="pi" style="flex-wrap:wrap;gap:6px;">
+    <span class="unit">콤비줄</span><input type="number" value="${rm.comboPrice}" style="width:80px" onchange="C.roman.comboPrice=+this.value||0;saveC()"><span class="unit">원</span>
+  </div>
+  <h3 style="margin-top:12px">로만쉐이드 설치비 (가로 기준)</h3>
+  ${rm.fees.map((f,i)=>`
+  <div class="pi" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" value="${f.minW}" placeholder="최소(cm)" style="width:80px" onchange="C.roman.fees[${i}].minW=+this.value||0;saveC()">
+    <span class="unit">~</span>
+    <input type="number" value="${f.maxW===999?'':f.maxW}" placeholder="최대(cm)" style="width:80px" onchange="C.roman.fees[${i}].maxW=+this.value||999;saveC()">
+    <input type="number" value="${f.fee}" placeholder="설치비" style="width:90px" onchange="C.roman.fees[${i}].fee=+this.value||0;saveC()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.roman.fees.splice(${i},1);saveC();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" id="nrmf-minw" placeholder="최소(cm)" style="width:80px">
+    <input type="number" id="nrmf-maxw" placeholder="최대(cm)" style="width:80px">
+    <input type="number" id="nrmf-fee" placeholder="설치비" style="width:90px">
+    <button class="btn btn-primary" onclick="addRomanFee()">추가</button>
+  </div>
+  </div>`;
+}
+function addRomanFab(){
+  const n=document.getElementById('nrm-name').value.trim();
+  const p=+document.getElementById('nrm-price').value;
+  if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
+  if(!C.roman.fabrics) C.roman.fabrics=[];
+  C.roman.fabrics.push({name:n,price:p}); saveC(); initRoman(); renderAdmin();
+}
+function addRomanFee(){
+  const minW=+document.getElementById('nrmf-minw').value||0;
+  const maxW=+document.getElementById('nrmf-maxw').value||999;
+  const fee=+document.getElementById('nrmf-fee').value||0;
+  if(!fee){ alert('설치비를 입력하세요'); return; }
+  if(!C.roman.fees) C.roman.fees=[];
+  C.roman.fees.push({minW,maxW,fee}); saveC(); renderAdmin();
+}
+
+function admRail(){
+  return `<div class="adm-sec">
+  <h3>전동레일 목록</h3>
+  ${C.rail.items.map((it,i)=>`
+  <div class="pi">
+    <input type="text" value="${esc(it.name)}" onchange="C.rail.items[${i}].name=this.value;saveC();initRail()">
+    <input type="number" value="${it.price}" onchange="C.rail.items[${i}].price=+this.value||0;saveC();initRail()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.rail.items.splice(${i},1);saveC();initRail();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="nr-name" placeholder="레일명">
+    <input type="number" id="nr-price" placeholder="가격">
+    <button class="btn btn-primary" onclick="addRailItem()">추가</button>
+  </div>
+  </div>`;
+}
+function addRailItem(){
+  const n=document.getElementById('nr-name').value.trim();
+  const p=+document.getElementById('nr-price').value;
+  if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
+  C.rail.items.push({name:n,price:p}); saveC(); initRail(); renderAdmin();
+}
+
+function changePw(){
+  const pw = document.getElementById('new-pw').value.trim();
+  if(!pw){ alert('비밀번호를 입력하세요'); return; }
+  localStorage.setItem('adminPw', pw);
+  alert('비밀번호가 변경되었습니다!');
+  document.getElementById('new-pw').value='';
+}
+function addSokjiFee(){
+  const minW=+document.getElementById('nsf-minw').value||0;
+  const maxW=+document.getElementById('nsf-maxw').value||99999;
+  const fee=+document.getElementById('nsf-fee').value;
+  if(!fee){ alert('시공비를 입력하세요'); return; }
+  C.sokji.fees.push({minW,maxW,fee}); saveC(); renderAdmin();
+}
+function addBlindFee(){
+  const minW=+document.getElementById('nbf-minw').value||0;
+  const maxW=+document.getElementById('nbf-maxw').value;
+  const fee=+document.getElementById('nbf-fee').value;
+  if(!maxW||!fee){ alert('최대가로와 시공비를 입력하세요'); return; }
+  C.blind.fees.push({minW,maxW,fee}); saveC(); renderAdmin();
+}
+function admParts(){
+  if(!C.parts) C.parts={items:[]};
+  return `<div class="adm-sec">
+  <h3>부자재 목록</h3>
+  ${C.parts.items.map((it,i)=>`
+  <div class="pi">
+    <input type="text" value="${esc(it.name)}" placeholder="제품명" onchange="C.parts.items[${i}].name=this.value;saveC();initParts()">
+    <input type="number" value="${it.price}" placeholder="금액" onchange="C.parts.items[${i}].price=+this.value||0;saveC();initParts()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.parts.items.splice(${i},1);saveC();initParts();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="np-name" placeholder="제품명">
+    <input type="number" id="np-price" placeholder="금액">
+    <button class="btn btn-primary" onclick="addPartItem()">추가</button>
+  </div>
+  </div>`;
+}
+function addPartItem(){
+  if(!C.parts) C.parts={items:[]};
+  const n=document.getElementById('np-name').value.trim();
+  const p=+document.getElementById('np-price').value;
+  if(!n){ alert('제품명을 입력하세요'); return; }
+  C.parts.items.push({name:n,price:p}); saveC(); initParts(); renderAdmin();
+}
+function esc(s){ return String(s).replace(/"/g,'&quot;'); }
+
+// ─── TAB RENDERING ───────────────────────────────────────────
+function renderTabs(){
+  const order = (C && C.tabOrder) ? C.tabOrder : DEFAULT.tabOrder;
+  const container = document.getElementById('tabs-container');
+  if(!container) return;
+  container.innerHTML = order.map(key=>{
+    const def = TAB_DEFS.find(d=>d.key===key);
+    if(!def) return '';
+    return `<button class="tab" onclick="switchTab('${def.panel}',this)">${def.label}</button>`;
+  }).join('');
+  const first = container.querySelector('.tab');
+  if(first){
+    const firstKey = order[0];
+    const firstDef = TAB_DEFS.find(d=>d.key===firstKey);
+    if(firstDef) switchTab(firstDef.panel, first);
+    else first.classList.add('active');
+  }
+}
+function switchSub(key){
+  document.getElementById('sub-ammak').style.display = key==='ammak'?'block':'none';
+  document.getElementById('sub-nabi').style.display = key==='nabi'?'block':'none';
+  document.getElementById('sub-btn-ammak').classList.toggle('active', key==='ammak');
+  document.getElementById('sub-btn-nabi').classList.toggle('active', key==='nabi');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────
+function initAll(){ renderTabs(); initSokji(); initAmmak(); initNabi(); initRoman(); initBlind(); initRail(); initParts(); updateShopHeader(); }
+function updateShopHeader(){
+  const el = document.getElementById('shop-name-header');
+  if(el) el.textContent = (C.shop&&C.shop.name) || '커튼 견적 계산기';
+  const acc = document.getElementById('sidebar-account');
+  if(acc && C.shop) acc.innerHTML = `${C.shop.bank} ${C.shop.account}<br>예금주: ${C.shop.holder}`;
+}
+loadC(); initAll(); loadQuotes(); renderQuotes();
+</script>
+<div id="addr-layer" role="dialog" aria-label="주소 검색">
+  <div class="admin-hdr"><h2>주소 검색</h2><button class="close-btn" aria-label="닫기" onclick="closeAddrSearch()">✕</button></div>
+  <div id="addr-frame"></div>
+</div>
+</body>
+</html>
