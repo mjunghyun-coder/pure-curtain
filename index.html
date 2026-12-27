@@ -149,7 +149,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 <body>
 
 <header>
-  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 14</div></div>
+  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 15</div></div>
   <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
 </header>
 
@@ -711,18 +711,16 @@ const DEFAULT = {
       {minW:201, maxW:999, fee:55000}
     ]
   },
-  blindOrder:['콤비블라인드','롤스크린','우드블라인드','창세계알루미늄블라인드','하나데코알루미늄블라인드','허니콤블라인드','트리플블라인드','로만쉐이드'],
+  blindOrder:['콤비블라인드','롤스크린','우드블라인드','창세계알루미늄블라인드','허니콤블라인드','트리플블라인드'],
   blind:{
-    extrasOwn:true, removed:[], baseRule:2,
+    extrasOwn:true, removed:[], baseRule:2, trimmed:true, trash:{},
     typeInfo:{
       '롤스크린':                  {cov:1, baseH:150, minCov:2},
       '콤비블라인드':              {cov:1, baseH:150, minCov:2},
       '트리플블라인드':            {cov:1, baseH:150, minCov:2},
       '허니콤블라인드':            {cov:1, baseH:130, minCov:1.5},
       '창세계알루미늄블라인드':    {cov:1, baseH:120, minCov:1.5},
-      '하나데코알루미늄블라인드':  {cov:1, baseH:150, minCov:1.5},
-      '우드블라인드':              {cov:1, baseH:150, minCov:1.5},
-      '로만쉐이드':                {cov:2, baseH:150, minCov:2}
+      '우드블라인드':              {cov:1, baseH:150, minCov:1.5}
     },
     fabrics:{
       '롤스크린':                  [{name:'기본롤', price:15000}],
@@ -730,9 +728,7 @@ const DEFAULT = {
       '트리플블라인드':            [{name:'기본트리플', price:25000}],
       '허니콤블라인드':            [{name:'기본허니콤', price:30000}],
       '창세계알루미늄블라인드':    [{name:'기본알루미늄', price:18000}],
-      '하나데코알루미늄블라인드':  [{name:'기본알루미늄', price:18000}],
-      '우드블라인드':              [{name:'기본우드', price:35000}],
-      '로만쉐이드':                [{name:'로만쉐이드', price:0}]
+      '우드블라인드':              [{name:'기본우드', price:35000}]
     },
     fees:[
       {minW:0, maxW:160, fee:30000},
@@ -771,11 +767,6 @@ const DEFAULT = {
         {id:'cj',  name:'콤비줄',  unit:'개', price:1500},
         {id:'mx',  name:'믹스', unit:'회배', price:2200}
       ],
-      '하나데코알루미늄블라인드':[
-        {id:'cj',  name:'콤비줄',  unit:'개', price:1500},
-        {id:'mx',  name:'믹스', unit:'회배', price:2200}
-      ],
-      '로만쉐이드':[],
       '우드블라인드':[
         {id:'cj',  name:'콤비줄',  unit:'개', price:1500},
         {id:'rd',  name:'라운드', unit:'회배', price:2200},
@@ -843,17 +834,16 @@ function loadC(){
     delete C.blind.typeInfo['알루미늄블라인드'];
     delete C.blind.fabrics['알루미늄블라인드'];
   }
-  // 신규 항목 누락 시 DEFAULT로 보충
-  ['하나데코알루미늄블라인드','로만쉐이드'].forEach(t=>{
-    if(!C.blind.typeInfo[t] && !C.blind.removed.includes(t)){
-      C.blind.typeInfo[t] = deepCopy(DEFAULT.blind.typeInfo[t]);
-      C.blind.fabrics[t]  = deepCopy(DEFAULT.blind.fabrics[t]);
-    }
-  });
   // blindOrder 갱신: 구버전에 없는 항목 추가, 삭제된 항목 제거
   if(C.blindOrder){
     DEFAULT.blindOrder.forEach(t=>{ if(!C.blindOrder.includes(t) && !C.blind.removed.includes(t)) C.blindOrder.push(t); });
     C.blindOrder = C.blindOrder.filter(t => t !== '알루미늄블라인드');
+  }
+  // 안 쓰는 두 종류는 한 번만 빼 둠 (관리자 설정에서 되살릴 수 있음)
+  C.blind.trash ||= {};
+  if(!C.blind.trimmed){
+    ['하나데코알루미늄블라인드','로만쉐이드'].forEach(trashBlindType);
+    C.blind.trimmed = true;
   }
   // 허니콤 130cm·알루미늄 120cm(최소 1.5회배) 기준을 저장된 설정에도 한 번 적용
   if(C.blind.baseRule!==2){
@@ -1823,10 +1813,27 @@ function addBlindType(){
 function removeBlindType(i){
   const t = C.blindOrder[i];
   if(C.blindOrder.length<2){ alert('종류가 하나는 있어야 합니다.'); return; }
-  if(!confirm(`${blindLabel(t)}을(를) 단가까지 모두 삭제할까요?`)) return;
-  C.blindOrder.splice(i,1); C.blind.removed.push(t);
-  delete C.blind.typeInfo[t]; delete C.blind.fabrics[t]; delete C.blind.extras[t]; if(C.blind.labels) delete C.blind.labels[t];
-  saveC(); initBlind(); renderAdmin();
+  if(!confirm(`${blindLabel(t)}을(를) 삭제할까요?\n바로 아래 '지운 종류'에서 되살릴 수 있습니다.`)) return;
+  trashBlindType(t); saveC(); initBlind(); renderAdmin();
+}
+function trashBlindType(t){
+  const B = C.blind;
+  if(!C.blindOrder.includes(t)) return;
+  C.blindOrder = C.blindOrder.filter(x=>x!==t);
+  B.trash[t] = {name:blindLabel(t), typeInfo:B.typeInfo[t], fabrics:B.fabrics[t], extras:B.extras[t]};
+  if(!B.removed.includes(t)) B.removed.push(t);
+  ['typeInfo','fabrics','extras','labels'].forEach(k=>{ if(B[k]) delete B[k][t]; });
+}
+function restoreBlindType(t){
+  const B = C.blind, x = B.trash[t];
+  B.typeInfo[t] = x.typeInfo || {cov:1, baseH:150, minCov:1.5}; B.fabrics[t] = x.fabrics || []; B.extras[t] = x.extras || [];
+  if(x.name!==t) (B.labels ||= {})[t] = x.name;
+  B.removed = B.removed.filter(k=>k!==t); delete B.trash[t];
+  C.blindOrder.push(t); saveC(); initBlind(); renderAdmin();
+}
+function admBlindTrash(){
+  const list = Object.entries(C.blind.trash);
+  return list.length ? fold('trash', `지운 종류 (${list.length}개)`, list.map(([t,x])=>`<div class="set-row"><span>${x.name}</span><button class="btn btn-primary" onclick="restoreBlindType('${t}')">되살리기</button></div>`).join('')) : '';
 }
 
 function admShop(){
@@ -2082,7 +2089,7 @@ function admBlind(){
   if(!C.blindOrder) C.blindOrder=deepCopy(DEFAULT.blindOrder);
   const types=C.blindOrder;
   return `<div class="adm-sec">
-  <h3>블라인드 종류 이름·순서</h3>
+  <h3>블라인드 종류 이름·순서·삭제</h3>
   ${C.blindOrder.map((t,i)=>`
   <div class="pi" data-dl="blindOrder" data-di="${i}" style="justify-content:space-between;">
     ${dragHandle()}
@@ -2097,6 +2104,7 @@ function admBlind(){
     <input type="text" id="nbt-name" placeholder="새 블라인드 종류">
     <button class="btn btn-primary" onclick="addBlindType()">추가</button>
   </div>
+  ${admBlindTrash()}
   <h3 style="margin-top:12px">블라인드 단가 목록</h3>
   ${types.map(type=>`
   <h4>${blindLabel(type)}</h4>
