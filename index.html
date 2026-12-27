@@ -126,7 +126,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 <body>
 
 <header>
-  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">12월 27일 버전 5</div></div>
+  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">12월 27일 버전 6</div></div>
   <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
 </header>
 
@@ -1566,18 +1566,41 @@ function closeAdmin(){ document.getElementById('admin-panel').classList.remove('
 
 // 10분 미사용시 견적 초기화 + sessionStorage로 유지
 const IDLE_MS = 10 * 60 * 1000;
-let idleTimer;
-function resetIdleTimer(){
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(()=>{
-    quotes = [];
-    renderQuotes();
-    localStorage.removeItem('quoteData');
-    localStorage.removeItem('quoteTime');
-  }, IDLE_MS);
+let idleTimer, lastActive = Date.now();
+function resetAllInputs(){
+  document.querySelectorAll('.tab-content input, .tab-content select, #quote-footer input').forEach(el=>{
+    if(el.tagName==='SELECT') el.selectedIndex = 0;
+    else if(el.type==='checkbox' || el.type==='radio') el.checked = el.defaultChecked;
+    else el.value = el.defaultValue;
+    el.dispatchEvent(new Event('input'));
+    el.dispatchEvent(new Event('change'));
+  });
 }
-['click','touchstart','keydown','scroll'].forEach(e=> document.addEventListener(e, resetIdleTimer, {passive:true}));
-resetIdleTimer();
+function clearIdleQuote(){
+  quotes = [];
+  resetAllInputs();
+  renderQuotes();
+  localStorage.removeItem('quoteData');
+  localStorage.removeItem('quoteTime');
+}
+// 화면이 꺼지면 타이머가 멈추므로 돌아왔을 때 실제 지난 시간으로 확인
+function checkIdle(){
+  if(Date.now()-lastActive < IDLE_MS) return;
+  lastActive = Date.now();
+  clearIdleQuote();
+}
+function markActive(){
+  checkIdle();
+  const now = Date.now();
+  if(quotes.length && now-lastActive > 1000) localStorage.setItem('quoteTime', now);
+  lastActive = now;
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(checkIdle, IDLE_MS);
+}
+['click','touchstart','keydown','input','scroll'].forEach(e=> document.addEventListener(e, ev=>{ if(ev.isTrusted) markActive(); }, {passive:true, capture:true}));
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkIdle(); });
+window.addEventListener('pageshow', checkIdle);
+markActive();
 
 function saveQuotes(){
   localStorage.setItem('quoteData', JSON.stringify(quotes));
