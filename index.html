@@ -119,6 +119,11 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 .rm-grid{flex:1 1 100%;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:5px;align-items:center;font-size:12px;color:#555;text-align:center}
 .pi .rm-grid input[type=number]{width:100%;min-width:0;padding:8px 4px;text-align:center}
 .pi.fab:has(.rm-grid){flex-wrap:wrap}
+.memo-field{margin-top:12px}
+.memo-field label{display:block;font-size:12px;font-weight:600;color:#555;margin-bottom:4px}
+.memo-field input,.qi-memo{width:100%;padding:9px 11px;border:1.5px solid #d8dde5;border-radius:7px;font-size:16px;background:#fff;color:#222}
+.qi-memo{margin-top:8px}
+@media print{.qi-memo{border:0;padding:0}.qi-memo:placeholder-shown{display:none}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css" media="print" onload="this.media='all'">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -126,7 +131,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 <body>
 
 <header>
-  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 9</div></div>
+  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 10</div></div>
   <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
 </header>
 
@@ -207,6 +212,10 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
         <div class="result-row" id="s-height-surcharge-row" style="display:none"><span>기장추가</span><span id="s-height-surcharge"></span></div>
         <div class="result-row total"><span>견적금액</span><span id="s-total"></span></div>
       </div>
+      <div class="memo-field">
+        <label for="sokji-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="sokji-memo" placeholder="예: 아이보리" autocomplete="off">
+      </div>
       <button class="btn btn-add" onclick="addQuote('sokji')">+ 견적에 추가</button>
     </div>
 
@@ -286,6 +295,10 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
         <div class="result-row"><span>폭수</span><span id="a-panels"></span></div>
         <div class="result-row" id="a-height-surcharge-row" style="display:none"><span>기장추가</span><span id="a-height-surcharge"></span></div>
         <div class="result-row total"><span>견적금액</span><span id="a-total"></span></div>
+      </div>
+      <div class="memo-field">
+        <label for="ammak-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="ammak-memo" placeholder="예: 아이보리" autocomplete="off">
       </div>
       <button class="btn btn-add" onclick="addQuote('ammak')">+ 견적에 추가</button>
       </div>
@@ -368,6 +381,10 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
         <div class="result-row" id="n-height-surcharge-row" style="display:none"><span>기장추가</span><span id="n-height-surcharge"></span></div>
         <div class="result-row total"><span>견적금액</span><span id="n-total"></span></div>
       </div>
+      <div class="memo-field">
+        <label for="nabi-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="nabi-memo" placeholder="예: 아이보리" autocomplete="off">
+      </div>
       <button class="btn btn-add" onclick="addQuote('nabi')">+ 견적에 추가</button>
       </div>
     </div>
@@ -425,6 +442,10 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
       <div class="opt-item" style="margin-top:12px;">
         <input type="checkbox" id="roman-joined">
         <label for="roman-joined" id="roman-joined-label"></label>
+      </div>
+      <div class="memo-field">
+        <label for="roman-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="roman-memo" placeholder="예: 아이보리" autocomplete="off">
       </div>
       <button class="btn btn-add" onclick="addQuote('roman')">+ 견적에 추가</button>
     </div>
@@ -504,6 +525,10 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
         <input type="checkbox" id="blind-joined">
         <label for="blind-joined" id="blind-joined-label"></label>
       </div>
+      <div class="memo-field">
+        <label for="blind-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="blind-memo" placeholder="예: 아이보리" autocomplete="off">
+      </div>
       <button class="btn btn-add" onclick="addQuote('blind')">+ 견적에 추가</button>
     </div>
 
@@ -546,6 +571,10 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
         <div class="result-row"><span>수량</span><span id="p-qty-r"></span></div>
         <div class="result-row total"><span>견적금액</span><span id="p-total"></span></div>
       </div>
+      <div class="memo-field">
+        <label for="parts-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="parts-memo" placeholder="예: 아이보리" autocomplete="off">
+      </div>
       <button class="btn btn-add" onclick="addQuote('parts')">+ 견적에 추가</button>
     </div>
 
@@ -566,6 +595,10 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
         <div class="result-row"><span>단가</span><span id="r-unit"></span></div>
         <div class="result-row"><span>수량</span><span id="r-qty-r"></span></div>
         <div class="result-row total"><span>견적금액</span><span id="r-total"></span></div>
+      </div>
+      <div class="memo-field">
+        <label for="rail-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="rail-memo" placeholder="예: 아이보리" autocomplete="off">
       </div>
       <button class="btn btn-add" onclick="addQuote('rail')">+ 견적에 추가</button>
     </div>
@@ -926,6 +959,7 @@ function renderQuotes(){
         </div>
       </div>
       <div class="qi-detail">${q.detail}${isJoined(q)?' · <b>연창</b>':''}</div>
+      <input type="text" class="qi-memo" aria-label="색상·상세명" placeholder="색상·상세명 적기 (견적서에 나옵니다)" autocomplete="off" value="${esc((q.memo||'').replace(/&/g,'&amp;'))}" oninput="setMemo(${i},this.value)">
     </div>`;
   }).join('');
   ft.style.display='block';
@@ -997,6 +1031,7 @@ function updateContract(){
   document.getElementById('ct-deposit').textContent = won(deposit);
   document.getElementById('ct-balance').textContent = won(balance);
 }
+function setMemo(i,v){ quotes[i].memo = v; saveQuotes(); }
 function removeQuote(i){ quotes.splice(i,1); renderQuotes(); }
 function clearAll(){ if(confirm('모든 항목을 삭제하겠습니까?')){ quotes=[]; renderQuotes(); saveQuotes(); } }
 function pushQuote(q){ if(q){ quotes.push(q); renderQuotes(); } }
@@ -1056,7 +1091,7 @@ function quoteRow(q){
   else if(C.blind.fabrics[title] && parts.length){ const type = title; title = parts.shift(); parts.unshift(type); }
   title = title.replace(/^전동레일 - /,'') || q.kind || '부자재';
   const spec = [...new Set([...parts, ...extras])].filter(x=>x && x!==title && x!=='출장비' && !/^\d+폭$/.test(x)).map(x=>x.replace(/\+/g,', ')).join(', ');
-  return {location, title, spec, price:q.price};
+  return {location, title, spec, memo:(q.memo||'').trim(), price:q.price};
 }
 async function generateQuoteImage(){
   const {vat, disc, total, deposit, balance} = quoteTotals();
@@ -1077,6 +1112,7 @@ async function generateQuoteImage(){
   const item = r => `<div style="display:flex;padding:9px 0;">
       <div style="flex:1;padding-right:16px;">
         <div style="font-size:21px;font-weight:700;line-height:1.45;">${t(r.title)}</div>
+        ${r.memo?`<div style="font-size:19px;font-weight:600;color:#191f28;line-height:1.5;margin-top:1px;">${t(r.memo)}</div>`:''}
         ${r.spec?`<div style="font-size:18px;color:#4e5968;line-height:1.5;margin-top:1px;">${t(r.spec)}</div>`:''}
       </div>
       <div style="flex-shrink:0;font-size:21px;font-weight:700;line-height:1.45;white-space:nowrap;">${won(r.price)}</div>
@@ -1544,6 +1580,9 @@ function addQuote(t){
   const kind={sokji:'속지커튼', ammak:'겉지커튼', nabi:'겉지커튼'}[t];
   if(!q) return;
   if(kind) q.kind=kind;
+  const memo = document.getElementById(t+'-memo');
+  q.memo = memo.value.trim();
+  memo.value = '';
   if(t==='roman' || t==='blind'){
     const box = document.getElementById(t+'-joined'), prev = lastOfTab(t);
     q.tab = t;
