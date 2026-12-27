@@ -142,6 +142,11 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 .drag-tip{position:fixed;left:50%;transform:translateX(-50%);z-index:9999;background:#1b64da;color:#fff;font-size:14px;font-weight:700;padding:8px 14px;border-radius:18px;pointer-events:none;white-space:nowrap}
 .adj-btns.two{grid-template-columns:1fr 1fr;margin-top:6px}
 .adj-hint{font-size:12px;color:#666;margin-top:8px;line-height:1.5}
+.pay-title{font-size:13px;font-weight:700;color:#333;margin:12px 0 6px}
+.pay-pick{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+.pay-pick button{flex:1 1 30%;padding:11px 8px;border:1.5px solid #c5cfdc;border-radius:8px;background:#fff;color:#333;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
+.pay-pick button[aria-pressed=true]{border-color:#1b64da;background:#e8f1fe;color:#1b64da}
+.acct{border:1.5px solid #d8dde5;border-radius:8px;padding:8px 12px 12px;margin:8px 0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css" media="print" onload="this.media='all'">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -149,7 +154,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 <body>
 
 <header>
-  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 15</div></div>
+  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 16</div></div>
   <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
 </header>
 
@@ -574,6 +579,8 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
             <span>잔금</span><span id="ct-balance">-</span>
           </div>
         </div>
+        <div class="pay-title no-print">입금 계좌 선택</div>
+        <div class="pay-pick no-print" id="pay-pick"></div>
         <div class="bank-info">
           <span id="sidebar-account"></span>
         </div>
@@ -690,6 +697,10 @@ const DEFAULT = {
       {name:'고급나비', price:30000}
     ]
   },
+  accounts:[
+    {label:'현금결제', bank:'국민은행', account:'674702-04-180330', holder:'문정현'},
+    {label:'울산페이', bank:'', account:'', holder:'문정현'}
+  ],
   shop:{
     name:'퓨어커튼',
     phone:'010-5679-1185',
@@ -823,6 +834,10 @@ function loadC(){
   if(!C.blindOrder) C.blindOrder = deepCopy(DEFAULT.blindOrder);
   if(!C.tabOrder) C.tabOrder = deepCopy(DEFAULT.tabOrder);
   if(!C.shop) C.shop = deepCopy(DEFAULT.shop);
+  if(!C.accounts?.length){
+    const {bank, account, holder} = C.shop;
+    C.accounts = [{label:'현금결제', bank, account, holder}, {label:'울산페이', bank:'', account:'', holder}];
+  }
   // 부가서비스를 직접 고칠 수 있게 되기 전의 저장분은 한 번만 기본값으로 맞춤
   const firstOwn = !C.blind.extrasOwn;
   if(firstOwn){ C.blind.extras = deepCopy(DEFAULT.blind.extras); C.blind.extrasOwn = true; }
@@ -978,7 +993,7 @@ function updateContract(){
 }
 function setMemo(i,v){ quotes[i].memo = v; saveQuotes(); }
 function removeQuote(i){ quotes.splice(i,1); renderQuotes(); }
-function clearAll(){ if(confirm('모든 항목을 삭제하겠습니까?')){ quotes=[]; renderQuotes(); saveQuotes(); } }
+function clearAll(){ if(confirm('모든 항목을 삭제하겠습니까?')){ quotes=[]; renderQuotes(); saveQuotes(); resetPay(); } }
 function pushQuote(q){ if(q){ quotes.push(q); renderQuotes(); } }
 const ADDR_PAGE = 'https://pure-curtain.vercel.app/addr.html';
 function closeAddrSearch(){
@@ -999,13 +1014,26 @@ addEventListener('message', e=>{
   input.setSelectionRange(input.value.length, input.value.length);
   input.scrollLeft = input.scrollWidth;
 });
+// ─── 결제 계좌 ───────────────────────────────────────────────
+function payIndex(){ const i = +(localStorage.getItem('quotePay')||0); return C.accounts[i] ? i : 0; }
+function pay(){ return C.accounts[payIndex()]; }
+function choosePay(i){ localStorage.setItem('quotePay', i); renderPay(); }
+function resetPay(){ localStorage.removeItem('quotePay'); renderPay(); }
+function renderPay(){
+  const cur = payIndex(), a = C.accounts[cur], ready = a.bank || a.account;
+  document.getElementById('pay-pick').innerHTML = C.accounts.map((x,i)=>`<button type="button" aria-pressed="${i===cur}" onclick="choosePay(${i})">${escA(x.label)}</button>`).join('');
+  document.getElementById('sidebar-account').innerHTML = ready
+    ? `${escA(a.bank)} ${escA(a.account)}${a.holder?`<br>예금주: ${escA(a.holder)}`:''}`
+    : `${escA(a.label)} 계좌가 비어 있습니다.<br>관리자 설정에서 적어주세요.`;
+}
 function smsText(){
-  const {total, deposit, balance} = quoteTotals();
-  const v = {상호:C.shop.name, 총액:won(total), 계약금:won(deposit), 잔금:won(balance), 은행:C.shop.bank, 계좌:C.shop.account, 예금주:C.shop.holder, 전화:C.shop.phone};
+  const {total, deposit, balance} = quoteTotals(), a = pay();
+  const v = {상호:C.shop.name, 총액:won(total), 계약금:won(deposit), 잔금:won(balance), 은행:a.bank, 계좌:a.account, 예금주:a.holder, 결제:a.label, 전화:C.shop.phone};
   return C.txt.sms.replace(/\{([^{}]+)\}/g, (m,k)=> v[k.trim()] ?? m);
 }
 function sendSMS(){
   if(!quotes.length){ alert('견적 항목이 없습니다.'); return; }
+  if(!pay().bank && !pay().account){ alert(`${pay().label} 계좌가 비어 있습니다.\n관리자 설정의 '결제 계좌'에서 먼저 적어주세요.`); return; }
   const msg = smsText();
   generateQuoteImage().then(()=>{ window.location.href = 'sms:?body='+encodeURIComponent(msg); });
 }
@@ -1031,7 +1059,7 @@ async function generateQuoteImage(){
   const {vat, disc, total, deposit, balance} = quoteTotals();
   const val = id => (document.getElementById(id)?.value||'').trim();
   const t = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const T = C.txt, tl = v => t(v).replace(/\n/g,'<br>');
+  const P = pay(), T = C.txt, tl = v => t(v).replace(/\n/g,'<br>');
   const custName = val('cust-name'), custAddr = val('cust-addr'), custDate = val('cust-date');
   const now = new Date();
   const two = n => ('0'+n).slice(-2);
@@ -1076,8 +1104,8 @@ async function generateQuoteImage(){
     <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;line-height:1.5;padding:6px 0;"><div>${t(T.qDeposit)}</div><div style="font-weight:700;color:#1b64da;">${won(deposit)}</div></div>
     <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;line-height:1.5;padding:6px 0;"><div>${t(T.qBalance)}</div><div>${won(balance)}</div></div>
     <div style="background:#f2f4f6;border-radius:14px;padding:16px 18px;margin-top:14px;">
-      <div style="font-size:22px;font-weight:700;line-height:1.5;">${t(C.shop.bank)} ${t(C.shop.account)}</div>
-      <div style="font-size:18px;color:#4e5968;line-height:1.5;">${t(T.qHolder)} ${t(C.shop.holder)}</div>
+      <div style="font-size:22px;font-weight:700;line-height:1.5;">${t(P.bank)} ${t(P.account)}</div>
+      ${P.holder?`<div style="font-size:18px;color:#4e5968;line-height:1.5;">${t(T.qHolder)} ${t(P.holder)}</div>`:''}
     </div>
     <div style="font-size:18px;color:#4e5968;line-height:1.6;margin-top:14px;">${tl(T.qPayNote)}</div>
   </div>
@@ -1557,6 +1585,7 @@ function resetAllInputs(){
 function clearIdleQuote(){
   quotes = [];
   resetAllInputs();
+  resetPay();
   renderQuotes();
   localStorage.removeItem('quoteData');
   localStorage.removeItem('quoteTime');
@@ -1589,7 +1618,7 @@ function loadQuotes(){
     const t = parseInt(localStorage.getItem('quoteTime')||'0');
     const d = localStorage.getItem('quoteData');
     if(d && Date.now()-t < idleMs()) quotes = JSON.parse(d);
-    else { localStorage.removeItem('quoteData'); localStorage.removeItem('quoteTime'); quotes=[]; }
+    else { localStorage.removeItem('quoteData'); localStorage.removeItem('quoteTime'); localStorage.removeItem('quotePay'); quotes=[]; }
   } catch(e){ quotes=[]; }
 }
 
@@ -1722,7 +1751,7 @@ function admBasics(){
       <textarea rows="3" aria-label="AS 내용" placeholder="내용" onchange="setRowField(this,'txt.as',${i},'v')">${escA(x.v)}</textarea>
       <button class="btn btn-danger" onclick="delRow('txt.as',${i})">삭제</button></div>`).join('')+
     `<button class="btn btn-primary" onclick="addRow('txt.as',{k:'',v:''})">AS 항목 추가</button>`+areaRow('AS 마지막 안내문','txt.qAsNote',3))}
-  ${fold('sms','문자 내용', areaRow('{총액}처럼 괄호로 된 글자는 보낼 때 실제 값으로 바뀝니다. 쓸 수 있는 것: {상호} {총액} {계약금} {잔금} {은행} {계좌} {예금주} {전화}','txt.sms',14))}
+  ${fold('sms','문자 내용', areaRow('{총액}처럼 괄호로 된 글자는 보낼 때 실제 값으로 바뀝니다. 쓸 수 있는 것: {상호} {총액} {계약금} {잔금} {은행} {계좌} {예금주} {전화} {결제}','txt.sms',14))}
   ${fold('formula','계산 공식 (바꾸면 금액이 달라집니다)',
     `<h4>속지커튼: (가로 + 여유) × 배수 ÷ 야드폭 = 야드수</h4>`+numRow('여유','opt.sAdd','mm')+numRow('배수','opt.sFold','배',P)+numRow('야드폭','opt.sYard','mm',P)+
     numRow('기장 추가 기준','opt.sHBase','cm 초과')+numRow('1cm마다 원단가의','opt.sHPct','%')+
@@ -1836,6 +1865,17 @@ function admBlindTrash(){
   return list.length ? fold('trash', `지운 종류 (${list.length}개)`, list.map(([t,x])=>`<div class="set-row"><span>${x.name}</span><button class="btn btn-primary" onclick="restoreBlindType('${t}')">되살리기</button></div>`).join('')) : '';
 }
 
+function setAccount(i, k, el){
+  const v = el.value.trim();
+  if(k==='label' && !v){ el.value = C.accounts[i].label; return; }
+  C.accounts[i][k] = v; el.value = v; saveC(); renderPay();
+}
+function addAccount(){ C.accounts.push({label:'새 계좌', bank:'', account:'', holder:C.shop.holder}); saveC(); renderPay(); renderAdmin(); }
+function removeAccount(i){
+  if(C.accounts.length<2){ alert('계좌가 하나는 있어야 합니다.'); return; }
+  if(!confirm(`${C.accounts[i].label} 계좌를 삭제할까요?`)) return;
+  C.accounts.splice(i,1); saveC(); resetPay(); renderAdmin();
+}
 function admShop(){
   if(!C.shop) C.shop=deepCopy(DEFAULT.shop);
   return `<div class="adm-sec">
@@ -1850,18 +1890,17 @@ function admShop(){
       <input type="text" value="${esc(C.shop.phone)}" onchange="C.shop.phone=this.value;saveC();updateShopHeader()">
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
-      <span class="unit" style="width:70px;flex-shrink:0;">은행명</span>
-      <input type="text" value="${esc(C.shop.bank)}" onchange="C.shop.bank=this.value;saveC();updateShopHeader()">
-    </div>
-    <div style="display:flex;align-items:center;gap:8px;">
-      <span class="unit" style="width:70px;flex-shrink:0;">계좌번호</span>
-      <input type="text" value="${esc(C.shop.account)}" onchange="C.shop.account=this.value;saveC();updateShopHeader()">
-    </div>
-    <div style="display:flex;align-items:center;gap:8px;">
-      <span class="unit" style="width:70px;flex-shrink:0;">예금주</span>
+      <span class="unit" style="width:70px;flex-shrink:0;">담당자</span>
       <input type="text" value="${esc(C.shop.holder)}" onchange="C.shop.holder=this.value;saveC();updateShopHeader()">
     </div>
   </div>
+  <h3 style="margin-top:12px">결제 계좌</h3>
+  <div style="font-size:12px;color:#666;margin-bottom:4px;">견적 보낼 때 이 중에서 고릅니다. 맨 위 계좌가 처음에 선택됩니다.</div>
+  ${C.accounts.map((x,i)=>`<div class="acct">
+    ${[['label','구분'],['bank','은행명'],['account','계좌번호'],['holder','예금주']].map(([k,l])=>`<label class="set-row wide"><span>${l}</span><input type="text" data-acct="${i}.${k}" value="${escA(x[k])}" placeholder="${k==='label'?'예: 울산페이':''}" onchange="setAccount(${i},'${k}',this)"></label>`).join('')}
+    <button class="btn btn-danger" onclick="removeAccount(${i})">이 계좌 삭제</button>
+  </div>`).join('')}
+  <button class="btn btn-primary" onclick="addAccount()">계좌 추가</button>
   </div>`;
 }
 // ─── 원단가 조정 ─────────────────────────────────────────────
@@ -2346,10 +2385,9 @@ function initAll(){ applySettings(); renderTabs(); initSokji(); initAmmak(); ini
 function updateShopHeader(){
   const el = document.getElementById('shop-name-header');
   if(el) el.textContent = (C.shop&&C.shop.name) || '커튼 견적 계산기';
-  const acc = document.getElementById('sidebar-account');
-  if(acc && C.shop) acc.innerHTML = `${C.shop.bank} ${C.shop.account}<br>예금주: ${C.shop.holder}`;
+  renderPay();
 }
-collectUiText(); loadC(); initAll(); loadQuotes(); renderQuotes(); markActive();
+collectUiText(); loadC(); initAll(); loadQuotes(); renderQuotes(); renderPay(); markActive();
 </script>
 <div id="addr-layer" role="dialog" aria-label="주소 검색">
   <div class="admin-hdr"><h2>주소 검색</h2><button class="close-btn" aria-label="닫기" onclick="closeAddrSearch()">✕</button></div>
