@@ -126,7 +126,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 <body>
 
 <header>
-  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 7</div></div>
+  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 8</div></div>
   <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
 </header>
 
@@ -419,6 +419,8 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
         <div class="result-row" id="rm-wextra-row" style="display:none"><span>가로 추가</span><span id="rm-wextra"></span></div>
         <div class="result-row" id="rm-hextra-row" style="display:none"><span>세로 추가</span><span id="rm-hextra"></span></div>
         <div class="result-row"><span>설치비</span><span id="rm-install"></span></div>
+        <div class="result-row" id="rm-combo-row" style="display:none"><span>콤비줄</span><span id="rm-combo-cost"></span></div>
+        <div class="result-row" id="rm-visit-row" style="display:none"><span>출장비</span><span id="rm-visit-cost"></span></div>
         <div class="result-row total"><span>견적금액</span><span id="rm-total"></span></div>
       </div>
       <div class="opt-item" style="margin-top:12px;">
@@ -888,7 +890,7 @@ function resetC(){
 function won(n){ return Math.round(n).toLocaleString('ko-KR')+'원'; }
 function r2(n){ return Math.round(n*100)/100; }           // 소수점 2자리 반올림
 function ceil1(n){ return Math.ceil(n*10)/10; }            // 소수점 1자리 올림
-function r100(n){ return Math.round(n/5000)*5000; }        // 5천원단위 반올림
+function r1000(n){ return Math.round(n/1000)*1000; }  // 천원 단위 반올림
 function nabiRound(n){                                     // 나비주름 전용 반올림
   const f=Math.floor(n);
   return (n-f)>=0.3 ? f+1 : f;
@@ -930,7 +932,6 @@ function renderQuotes(){
   updateContract(); // updateContract에서 VAT/할인 반영한 최종금액 재계산
   saveQuotes();
 }
-function round5000(n){ return Math.round(n/5000)*5000; }
 function windowOf(q){ return q.win || q; }  // 연창은 같은 win 번호를 공유
 function windowCount(){ return new Set(quotes.map(windowOf)).size; }
 function isJoined(q){ return !!q.win && quotes.filter(x=>x.win===q.win).length>1; }
@@ -949,7 +950,7 @@ function quoteTotals(){
   const subtotal = quotes.reduce((s,q)=>s+q.price,0);
   const vat = document.getElementById('vat-toggle')?.checked ? Math.round(subtotal*0.1) : 0;
   const disc = document.getElementById('discount-toggle')?.checked ? windowCount()*5000 : 0;
-  const total = round5000(subtotal + vat - disc);
+  const total = r1000(subtotal + vat - disc);
   const deposit = Math.floor(total*0.45/10000)*10000;
   return {subtotal, vat, disc, total, deposit, balance: total-deposit};
 }
@@ -1169,7 +1170,7 @@ function calcSokji(){
   const visit = document.getElementById('s-opt-visit')?.checked ? 20000 : 0;
   // 속지 기장 추가: 255cm 초과 시 초과 cm당 원단가 × 10%
   const hExtra = h>255 ? (h-255)*fab.price*0.1 : 0;
-  const total=r100(yardsRaw*fab.price+fee+visit+hExtra);
+  const total=r1000(yardsRaw*fab.price+fee+visit+hExtra);
   document.getElementById('s-yards').textContent=yards+'야드';
   const hRow=document.getElementById('s-height-surcharge-row');
   const hVal=document.getElementById('s-height-surcharge');
@@ -1188,7 +1189,7 @@ function makeSokji(){
   const fee=getSokjiInstall(w);
   const visit = document.getElementById('s-opt-visit')?.checked ? 20000 : 0;
   const hExtra = h>255 ? (h-255)*fab.price*0.1 : 0;
-  const total=r100(yardsRaw*fab.price+fee+visit+hExtra);
+  const total=r1000(yardsRaw*fab.price+fee+visit+hExtra);
   const pleat = document.getElementById('s-pleat')?.value || '';
   const hyung = document.getElementById('s-opt-hyung')?.value || '';
   const open_ = document.getElementById('s-open')?.value || '';
@@ -1235,7 +1236,7 @@ function calcAmmak(){
   const visit = document.getElementById('a-opt-visit')?.checked ? 20000 : 0;
   const fabricCost=panels*fab.price;
   const hExtra=heightSurchargeSokgji(h, fabricCost);
-  const total=r100(fabricCost+fee+visit+hExtra);
+  const total=r1000(fabricCost+fee+visit+hExtra);
   document.getElementById('a-panels').textContent=panels+'폭';
   const hRow=document.getElementById('a-height-surcharge-row');
   const hVal=document.getElementById('a-height-surcharge');
@@ -1254,7 +1255,7 @@ function makeAmmak(){
   const visit = document.getElementById('a-opt-visit')?.checked ? 20000 : 0;
   const fabricCost=panels*fab.price;
   const hExtra=heightSurchargeSokgji(h, fabricCost);
-  const total=r100(fabricCost+fee+visit+hExtra);
+  const total=r1000(fabricCost+fee+visit+hExtra);
   const pleat = document.getElementById('a-pleat')?.value || '';
   const hyung = document.getElementById('a-opt-hyung')?.value || '';
   const open_ = document.getElementById('a-open')?.value || '';
@@ -1287,7 +1288,7 @@ function calcNabi(){
   const visit = document.getElementById('n-opt-visit')?.checked ? 20000 : 0;
   const fabricCost=panels*fab.price;
   const hExtra=heightSurchargeSokgji(h, fabricCost);
-  const total=r100(fabricCost+fee+visit+hExtra);
+  const total=r1000(fabricCost+fee+visit+hExtra);
   document.getElementById('n-type-r').textContent=type==='소폭'?'소폭나비':'대폭나비';
   document.getElementById('n-panels').textContent=panels+'폭';
   const hRow=document.getElementById('n-height-surcharge-row');
@@ -1309,7 +1310,7 @@ function makeNabi(){
   const visit = document.getElementById('n-opt-visit')?.checked ? 20000 : 0;
   const fabricCost=panels*fab.price;
   const hExtra=heightSurchargeSokgji(h, fabricCost);
-  const total=r100(fabricCost+fee+visit+hExtra);
+  const total=r1000(fabricCost+fee+visit+hExtra);
   const pleat = document.getElementById('n-pleat')?.value || '';
   const hyung = document.getElementById('n-opt-hyung')?.value || '';
   const open_ = document.getElementById('n-open')?.value || '';
@@ -1355,7 +1356,7 @@ function calcRomanCore(){
   const combo = document.getElementById('rm-combo')?.checked ? rm.comboPrice : 0;
   const install = getRomanInstall(w);
   const visit = document.getElementById('rm-opt-visit')?.checked ? 20000 : 0;
-  const total = r100(basePrice + wExtra + hExtra + combo + install + visit);
+  const total = r1000(basePrice + wExtra + hExtra + combo + install + visit);
   return {fab, w, h, tableSize, basePrice, wExtra, hExtra, wSteps, hSteps, combo, install, visit, total};
 }
 function calcRoman(){
@@ -1371,6 +1372,10 @@ function calcRoman(){
   if(wr) wr.style.display = d.wExtra>0 ? 'flex' : 'none';
   if(hr) hr.style.display = d.hExtra>0 ? 'flex' : 'none';
   document.getElementById('rm-install').textContent = won(d.install);
+  [['combo',d.combo],['visit',d.visit]].forEach(([k,v])=>{
+    document.getElementById(`rm-${k}-row`).style.display = v>0 ? 'flex' : 'none';
+    document.getElementById(`rm-${k}-cost`).textContent = won(v);
+  });
   document.getElementById('rm-total').textContent = won(d.total);
   document.getElementById('rm-result').style.display = 'block';
 }
@@ -1450,15 +1455,15 @@ function calcBlindCore(){
     }
   });
   const visitCost = document.getElementById('b-opt-visit')?.checked ? 20000 : 0;
-  return {type,fab,cov,fabCost,install,extraCost,extraNames,visitCost,total:r100(fabCost+install+extraCost+visitCost),wcm,hcm};
+  return {type,fab,cov,fabCost,install,extraCost,extraNames,visitCost,total:r1000(fabCost+install+extraCost+visitCost),wcm,hcm};
 }
 function calcBlind(){
   const d=calcBlindCore();
   if(!d){ document.getElementById('b-result').style.display='none'; return; }
   document.getElementById('b-cov').textContent=d.cov+'회배';
-  document.getElementById('b-fab-cost').textContent=won(r100(d.fabCost));
+  document.getElementById('b-fab-cost').textContent=won(Math.round(d.fabCost));
   document.getElementById('b-install').textContent=won(d.install);
-  document.getElementById('b-extra').textContent=won(r100(d.extraCost));
+  document.getElementById('b-extra').textContent=won(Math.round(d.extraCost));
   document.getElementById('b-total').textContent=won(d.total);
   document.getElementById('b-result').style.display='block';
 }
@@ -1488,7 +1493,7 @@ function calcRail(){
   const qty=+document.getElementById('r-qty').value||1;
   if(!C.rail.items[i]) return;
   const it=C.rail.items[i];
-  const total=r100(it.price*qty);
+  const total=r1000(it.price*qty);
   document.getElementById('r-unit').textContent=won(it.price);
   document.getElementById('r-qty-r').textContent=qty+'개';
   document.getElementById('r-total').textContent=won(total);
@@ -1516,7 +1521,7 @@ function calcParts(){
   const qty=+document.getElementById('p-qty').value||1;
   if(!C.parts.items[i]) return;
   const it=C.parts.items[i];
-  const total=r100(it.price*qty);
+  const total=r1000(it.price*qty);
   document.getElementById('p-unit').textContent=won(it.price);
   document.getElementById('p-qty-r').textContent=qty+'개';
   document.getElementById('p-total').textContent=won(total);
@@ -1529,7 +1534,7 @@ function makeParts(){
   if(!C.parts.items[i]){ alert('제품을 선택해주세요.'); return null; }
   const it=C.parts.items[i];
   const location=document.getElementById('p-location')?.value||'';
-  const total=r100(it.price*qty);
+  const total=r1000(it.price*qty);
   const nameStr=[location,it.name].filter(Boolean).join(' / ');
   return {name:nameStr, price:total, detail:`단가 ${won(it.price)} × ${qty}개`};
 }
