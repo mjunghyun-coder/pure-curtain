@@ -148,6 +148,12 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 .pay-pick button[aria-pressed=true]{border-color:#1b64da;background:#e8f1fe;color:#1b64da}
 .acct{border:1.5px solid #d8dde5;border-radius:8px;padding:8px 12px 12px;margin:8px 0}
 .qr-up{display:inline-block;cursor:pointer}.qr-up input{position:absolute;width:1px;height:1px;opacity:0}
+.qpages{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.qpages-in{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:420px;max-height:92vh;overflow:auto}
+.qpages h3{font-size:19px;margin:0 0 4px}.qpages p{font-size:14px;color:#444;margin:0 0 12px}
+.qpages-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.qpages-list img{width:100%;height:220px;object-fit:contain;background:#f2f4f6;border:1px solid #d8dde5;border-radius:6px;display:block;margin-bottom:6px}
+.qpages .btn{width:100%;padding:12px 6px;font-size:15px;margin:0}.qpages-x{margin-top:8px!important}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css" media="print" onload="this.media='all'">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -155,7 +161,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 <body>
 
 <header>
-  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 18</div></div>
+  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 19</div></div>
   <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
 </header>
 
@@ -641,7 +647,7 @@ const DEFAULT = {
     visit:'출장비', joined:'연창', handle:'손잡이',
     sPleat:'나비주름', aPleat:'민주름', nPleat:'나비주름', nSmall:'소폭나비', nLarge:'대폭나비',
     qTitle:'견적서', qNamed:'님 견적서', qVat:'부가세 포함', qDisc:'할인 적용',
-    qPay:'결제 안내', qDeposit:'계약금', qBalance:'잔금', qHolder:'예금주', qQr:'QR로 결제하실 수 있습니다',
+    qPay:'결제 안내', qTotal:'총금액', qDeposit:'계약금', qBalance:'잔금', qHolder:'예금주', qQr:'QR로 결제하실 수 있습니다',
     qPayNote:'잔금은 제품 설치 및 시공 완료 후\n당일 지급을 원칙으로 합니다.',
     qDate:'계약일', qAddr:'시공주소', qManager:'담당자',
     qAs:'AS 제외사항', qAsNote:'기능상 하자 또는 시공상 명백한 하자는\n제외사항에 해당하지 않습니다.',
@@ -1053,7 +1059,7 @@ function sendSMS(){
   if(!quotes.length){ alert('견적 항목이 없습니다.'); return; }
   if(!payReady(pay())){ alert(`${pay().label} 정보가 비어 있습니다.\n관리자 설정의 '결제 방법·계좌·QR'에서 먼저 적어주세요.`); return; }
   const msg = smsText();
-  generateQuoteImage().then(()=>{ window.location.href = 'sms:?body='+encodeURIComponent(msg); });
+  generateQuoteImage().then(ok=>{ if(ok===false) return; window.location.href = 'sms:?body='+encodeURIComponent(msg); });
 }
 
 const QUOTE_FONT = "Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif";
@@ -1073,6 +1079,64 @@ function quoteRow(q){
   const spec = [...new Set([...parts, ...extras])].filter(x=>x && x!==title && x!=='출장비' && x!==C.txt.visit && !/^\d+폭$/.test(x)).map(x=>x.replace(/\+/g,', ')).join(', ');
   return {location, title, spec, memo:(q.memo||'').trim(), price:q.price};
 }
+// 휴대폰 화면 한 장에 꽉 차는 길이. 넘으면 다음 장으로 나눠 글씨 크기와 화질을 유지
+const QUOTE_PAGE_H = 1050;
+function splitQuotePages(div, head){
+  if(div.offsetHeight <= QUOTE_PAGE_H) return [div];
+  const list = div.querySelector('[data-q=items]'), items = [...list.children], tail = [...div.querySelectorAll('[data-q=tail]')];
+  tail.forEach(x=>x.remove()); items.forEach(x=>x.remove());
+  const pages = [div]; let box = list;
+  const next = () => {
+    const pg = div.cloneNode(false); pg.innerHTML = head;
+    box = list.cloneNode(false); pg.append(box); document.body.appendChild(pg); pages.push(pg);
+  };
+  for(const it of items){
+    box.append(it);
+    if(pages.at(-1).offsetHeight > QUOTE_PAGE_H && box.children.length > 1){ next(); it.style.borderTop = '0'; box.append(it); }
+  }
+  pages.at(-1).append(...tail);
+  if(pages.at(-1).offsetHeight > QUOTE_PAGE_H){ next(); box.remove(); pages.at(-1).append(...tail); }
+  pages.forEach((pg,i)=>{ pg.querySelector('[data-q=no]').textContent = ` (${i+1}/${pages.length})`; });
+  return pages;
+}
+function saveImage(x){
+  const a = document.createElement('a');
+  a.href = x.url; a.download = x.name; a.click();
+}
+// 휴대폰이 두 번째 자동 저장을 막을 수 있어, 둘째 장부터는 직접 눌러 저장
+function showQuotePages(files){
+  return new Promise(done=>{
+    const el = document.createElement('div');
+    el.className = 'qpages no-print';
+    el.innerHTML = `<div class="qpages-in"><h3>견적서가 ${files.length}장입니다</h3>
+      <p>1번째 장은 저장했습니다. 나머지도 눌러서 저장해 주세요.</p>
+      <div class="qpages-list">${files.map((f,i)=>`<div><img src="${f.url}" alt="견적서 ${i+1}번째 장"><button type="button" class="btn ${i?'btn-primary':'btn-secondary'}" data-i="${i}">${i?`${i+1}번째 장 저장`:'✓ 저장됨'}</button></div>`).join('')}</div>
+      <button type="button" class="btn btn-primary qpages-go">문자 보내기</button>
+      <button type="button" class="btn btn-secondary qpages-x">닫기</button></div>`;
+    const saved = new Set([0]);
+    el.onclick = e=>{
+      const b = e.target.closest('button'); if(!b) return;
+      if(b.dataset.i !== undefined){ saveImage(files[b.dataset.i]); saved.add(+b.dataset.i); b.textContent = '✓ 저장됨'; b.className = 'btn btn-secondary'; return; }
+      const go = b.classList.contains('qpages-go');
+      if(go && saved.size < files.length && !confirm('아직 저장하지 않은 장이 있습니다. 그래도 문자를 보낼까요?')) return;
+      el.remove(); done(go);
+    };
+    document.body.appendChild(el);
+  });
+}
+// 연창은 한 줄로 묶어 합계와 한 짝당 금액을 같이 보여줌
+function quoteRows(){
+  const groups = new Map(), uniq = a => [...new Set(a.filter(Boolean))];
+  quotes.forEach(q=>{ const k = windowOf(q); groups.set(k, [...(groups.get(k)||[]), quoteRow(q)]); });
+  return [...groups.values()].map(g=>g.length===1 ? g[0] : {
+    location: uniq(g.map(r=>r.location))[0] || '',
+    title: uniq(g.map(r=>r.title)).join(' + '),
+    memo: uniq(g.map(r=>r.memo)).join(' + '),
+    spec: uniq([C.txt.joined, ...g.flatMap(r=>r.spec.split(', '))]).join(', '),
+    price: g.reduce((a,r)=>a+r.price,0),
+    parts: g.map(r=>r.price)
+  });
+}
 async function generateQuoteImage(){
   const {vat, disc, total, deposit, balance} = quoteTotals();
   const val = id => (document.getElementById(id)?.value||'').trim();
@@ -1084,7 +1148,7 @@ async function generateQuoteImage(){
   const dateStr = custDate ? custDate.replace(/-/g,'.') : `${now.getFullYear()}.${two(now.getMonth()+1)}.${two(now.getDate())}`;
 
   // 같은 위치끼리 모으고, 위치 없는 항목은 뒤로
-  const rows = quotes.map(quoteRow), order = [...new Set(rows.map(r=>r.location))].sort((x,y)=>(x===''?1:0)-(y===''?1:0));
+  const rows = quoteRows(), order = [...new Set(rows.map(r=>r.location))].sort((x,y)=>(x===''?1:0)-(y===''?1:0));
   rows.sort((x,y)=>order.indexOf(x.location)-order.indexOf(y.location));
 
   const gap = '<div style="height:8px;background:#f2f4f6;"></div>';
@@ -1093,8 +1157,10 @@ async function generateQuoteImage(){
   const item = (r,i) => `<div style="padding:10px 0;${i?'border-top:1px solid #e5e8eb;':''}">
       <div style="display:flex;font-size:21px;font-weight:700;line-height:1.4;">
         <div style="flex:1;padding-right:12px;">${r.location?`<span style="color:#4e5968;">${t(r.location)}</span> `:''}${t(r.title)}</div>
+        ${r.parts?.length===2?`<div style="flex-shrink:0;white-space:nowrap;font-size:15px;font-weight:500;color:#4e5968;line-height:29px;padding-right:10px;">${r.parts.map(won).join(' + ')}</div>`:''}
         <div style="flex-shrink:0;white-space:nowrap;">${won(r.price)}</div>
       </div>
+      ${r.parts?.length>2?`<div style="font-size:15px;font-weight:500;color:#4e5968;line-height:1.4;text-align:right;">${r.parts.map(won).join(' + ')}</div>`:''}
       ${r.memo?`<div style="font-size:18px;font-weight:600;color:#191f28;line-height:1.4;">${t(r.memo)}</div>`:''}
       ${r.spec?`<div style="font-size:17px;color:#4e5968;line-height:1.4;">${t(r.spec)}</div>`:''}
     </div>`;
@@ -1106,15 +1172,16 @@ async function generateQuoteImage(){
   div.style.cssText = `position:fixed;left:-9999px;top:0;width:480px;background:#fff;color:#191f28;font-family:${QUOTE_FONT};word-break:keep-all;overflow-wrap:break-word;`;
   div.innerHTML = `
   <div style="padding:22px 24px 16px;">
-    <div style="display:flex;font-size:17px;font-weight:600;color:#4e5968;line-height:1.4;"><div style="flex:1;">${t(C.shop.name)}</div><div>${t(T.qDate)} ${dateStr}</div></div>
+    <div style="display:flex;font-size:17px;font-weight:600;color:#4e5968;line-height:1.4;"><div style="flex:1;">${t(C.shop.name)}<span data-q="no"></span></div><div>${t(T.qDate)} ${dateStr}</div></div>
     <div style="font-size:23px;font-weight:700;line-height:1.4;margin-top:8px;">${custName?t(custName)+t(T.qNamed):t(T.qTitle)}</div>
     <div style="font-size:46px;font-weight:800;line-height:1.2;">${won(total)}</div>
     ${totalNote?`<div style="font-size:17px;color:#4e5968;line-height:1.4;margin-top:2px;">${totalNote}</div>`:''}
   </div>
   ${gap}
-  <div style="padding:4px 24px;">${rows.map(item).join('')}</div>
-  <div style="padding:16px 24px 18px;background:#e8f1fe;">
+  <div data-q="items" style="padding:4px 24px;">${rows.map(item).join('')}</div>
+  <div data-q="tail" style="padding:16px 24px 18px;background:#e8f1fe;">
     <div style="font-size:21px;font-weight:700;line-height:1.4;margin-bottom:8px;">${t(T.qPay)}</div>
+    <div style="display:flex;align-items:center;border-bottom:1px solid #b9d2f7;padding-bottom:8px;margin-bottom:10px;"><div style="flex:1;font-size:19px;font-weight:700;">${t(T.qTotal)}</div><div style="font-size:29px;font-weight:800;line-height:1.3;">${won(total)}</div></div>
     <div style="display:flex;">${half(t(T.qDeposit), won(deposit), '#1b64da')}${half(t(T.qBalance), won(balance), '#191f28')}</div>
     <div style="background:#fff;border:1.5px solid #1b64da;border-radius:12px;padding:12px 14px;margin-top:10px;display:flex;align-items:center;">
       <div style="flex:1;">
@@ -1127,16 +1194,18 @@ async function generateQuoteImage(){
     </div>
     <div style="font-size:17px;color:#4e5968;line-height:1.4;margin-top:8px;">${one(T.qPayNote)}</div>
   </div>
-  <div style="padding:10px 24px 12px;">
+  <div data-q="tail" style="padding:10px 24px 12px;">
     ${line(t(T.qAddr), t(custAddr))}
     ${line(t(T.qManager), t(C.shop.holder)+' '+t(C.shop.phone))}
   </div>
-  <div style="background:#f2f4f6;padding:12px 24px 18px;font-size:15px;line-height:1.45;color:#4e5968;">
+  <div data-q="tail" style="background:#f2f4f6;padding:12px 24px 18px;font-size:15px;line-height:1.45;color:#4e5968;">
     <div style="font-size:16px;font-weight:700;color:#191f28;margin-bottom:2px;">${t(T.qAs)}</div>
     ${T.as.map(x=>`<div style="margin-top:2px;"><span style="font-weight:700;color:#191f28;">${t(x.k)}</span> ${t(x.v)}</div>`).join('')}
     <div style="margin-top:4px;">${one(T.qAsNote)}</div>
   </div>`;
+  const nextHead = `<div style="display:flex;align-items:center;padding:18px 24px 14px;"><div style="flex:1;font-size:19px;font-weight:700;">${custName?t(custName)+t(T.qNamed):t(T.qTitle)}<span data-q="no"></span></div><div style="font-size:17px;font-weight:600;color:#4e5968;white-space:nowrap;">${t(C.shop.name)}</div></div>${gap}`;
   document.body.appendChild(div);
+  let pages = [div], files = [];
 
   try{
     // 글꼴 다운로드가 느리거나 실패하면 휴대폰 기본 글꼴로 진행
@@ -1144,24 +1213,27 @@ async function generateQuoteImage(){
       Promise.all([500,600,700,800,400].map(w=>document.fonts.load(`${w} 16px Pretendard`, div.textContent))).catch(()=>{}),
       new Promise(r=>setTimeout(r,3000))
     ]);
-    const canvas = await html2canvas(div, {scale:2.25, useCORS:true, backgroundColor:'#ffffff'});
-    // 문자 앱이 사진을 다시 줄여 뭉개지 않도록 300KB 안쪽으로 저장
-    let blob;
-    for(const q of [0.92,0.86,0.8,0.74,0.68]){
-      blob = await new Promise(r=>canvas.toBlob(r,'image/jpeg',q));
-      if(blob.size <= 290*1024) break;
+    pages = splitQuotePages(div, nextHead);
+    const stamp = now.getFullYear().toString().slice(2) + two(now.getMonth()+1) + two(now.getDate()) + two(now.getHours()) + two(now.getMinutes());
+    for(const [i,pg] of pages.entries()){
+      const canvas = await html2canvas(pg, {scale:2.25, useCORS:true, backgroundColor:'#ffffff'});
+      // 문자 앱이 사진을 다시 줄여 뭉개지 않도록 300KB 안쪽으로 저장 (화질은 0.8 밑으로 내리지 않음)
+      let blob;
+      for(const q of [0.92,0.86,0.8]){
+        blob = await new Promise(r=>canvas.toBlob(r,'image/jpeg',q));
+        if(blob.size <= 290*1024) break;
+      }
+      files.push({url:URL.createObjectURL(blob), name:`퓨어커튼_견적서_${stamp}${pages.length>1?`_${i+1}`:''}.jpg`});
     }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = '퓨어커튼_견적서_' + now.getFullYear().toString().slice(2) + two(now.getMonth()+1) + two(now.getDate()) + two(now.getHours()) + two(now.getMinutes()) + '.jpg';
-    a.click();
-    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    saveImage(files[0]);
+    if(files.length > 1){ pages.forEach(x=>x.remove()); return await showQuotePages(files); }
     alert('견적서 이미지가 저장되었습니다!\n갤러리에서 확인 후 문자로 전송해 주세요 😊');
   } catch(e){
     alert('견적서 이미지를 만들지 못했습니다. 인터넷 연결을 확인해 주세요.');
+    return false;
   } finally {
-    div.remove();
+    pages.forEach(x=>x.remove());
+    setTimeout(()=>files.forEach(f=>URL.revokeObjectURL(f.url)), 3000);
   }
 }
 
@@ -1764,7 +1836,7 @@ function admBasics(){
     textRow('나비 소폭','txt.nSmall','setName')+textRow('나비 대폭','txt.nLarge','setName'))}
   ${fold('quote','고객 견적서 글자',
     textRow('제목','txt.qTitle')+textRow('고객명 뒤','txt.qNamed')+textRow('부가세 안내','txt.qVat')+textRow('할인 안내','txt.qDisc')+
-    textRow('결제 제목','txt.qPay')+textRow('계약금','txt.qDeposit')+textRow('잔금','txt.qBalance')+textRow('예금주','txt.qHolder')+textRow('QR 안내','txt.qQr')+areaRow('결제 안내문','txt.qPayNote',3)+
+    textRow('결제 제목','txt.qPay')+textRow('총금액','txt.qTotal')+textRow('계약금','txt.qDeposit')+textRow('잔금','txt.qBalance')+textRow('예금주','txt.qHolder')+textRow('QR 안내','txt.qQr')+areaRow('결제 안내문','txt.qPayNote',3)+
     textRow('계약일','txt.qDate')+textRow('시공주소','txt.qAddr')+textRow('담당자','txt.qManager')+textRow('AS 제목','txt.qAs')+
     C.txt.as.map((x,i)=>`<div class="set-pair as">
       <input type="text" aria-label="AS 구분" placeholder="구분" value="${escA(x.k)}" onchange="setRowField(this,'txt.as',${i},'k')">
