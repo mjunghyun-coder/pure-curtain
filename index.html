@@ -131,7 +131,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 <body>
 
 <header>
-  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 10</div></div>
+  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 11</div></div>
   <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
 </header>
 
@@ -1088,7 +1088,7 @@ function quoteRow(q){
   if(isJoined(q)) extras.push('연창');
   let title = parts.shift() || '';
   if(title === '로만쉐이드' && parts.length) title = parts.shift();
-  else if(C.blind.fabrics[title] && parts.length){ const type = title; title = parts.shift(); parts.unshift(type); }
+  else if((q.tab==='blind' || C.blind.fabrics[title]) && parts.length){ const type = title; title = parts.shift(); parts.unshift(type); }
   title = title.replace(/^전동레일 - /,'') || q.kind || '부자재';
   const spec = [...new Set([...parts, ...extras])].filter(x=>x && x!==title && x!=='출장비' && !/^\d+폭$/.test(x)).map(x=>x.replace(/\+/g,', ')).join(', ');
   return {location, title, spec, memo:(q.memo||'').trim(), price:q.price};
@@ -1429,11 +1429,13 @@ function makeRoman(){
 // ─── 블라인드 ────────────────────────────────────────────────
 function initBlind(){ updateBlindSelect(); updateBlindFabric(); renderBlindOpts(); calcBlind(); }
 function onBlindTypeChange(){ updateBlindFabric(); renderBlindOpts(); calcBlind(); }
+function blindLabel(t){ return C.blind.labels?.[t] || t; }
+function tabLabel(def){ return C.tabNames?.[def.key] || def.label; }
 function updateBlindSelect(){
   const sel = document.getElementById('b-type');
   const cur = sel.value;
   sel.innerHTML = (C.blindOrder||Object.keys(C.blind.fabrics))
-    .map(t=>`<option value="${t}">${t}</option>`).join('');
+    .map(t=>`<option value="${t}">${blindLabel(t)}</option>`).join('');
   if(cur && [...sel.options].some(o=>o.value===cur)) sel.value=cur;
 }
 function updateBlindFabric(){
@@ -1510,7 +1512,7 @@ function makeBlind(){
   let det=`${d.wcm}×${d.hcm}cm · 회배 ${d.cov}`;
   if(extraParts.length) det+=' · '+extraParts.join(', ');
   const location = document.getElementById('b-location')?.value || '';
-  const nameParts = [location, d.type, d.fab.name].filter(Boolean);
+  const nameParts = [location, blindLabel(d.type), d.fab.name].filter(Boolean);
   if(handle) nameParts.push(handle);
   if(d.visitCost) nameParts.push('출장비');
   return {name:nameParts.join(' / '), price:d.total, detail:det};
@@ -1694,12 +1696,12 @@ function admFabricRows(key, arr, unitLabel, extraCb){
 function admTabOrder(){
   const order = C.tabOrder || DEFAULT.tabOrder;
   return `<div class="adm-sec">
-  <h3>탭 순서</h3>
+  <h3>탭 이름·순서</h3>
   ${order.map((key,i)=>{
     const def = TAB_DEFS.find(d=>d.key===key);
     if(!def) return '';
     return `<div class="pi" style="justify-content:space-between;">
-      <span style="font-size:13px;font-weight:600;">${def.label}</span>
+      <input type="text" aria-label="탭 이름" placeholder="${def.label}" value="${tabLabel(def)}" onchange="renameTab('${key}',this.value)">
       <div style="display:flex;gap:4px;">
         <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveTabOrder(${i},-1)">▲</button>
         <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveTabOrder(${i},1)">▼</button>
@@ -1908,10 +1910,10 @@ function admBlind(){
   if(!C.blindOrder) C.blindOrder=deepCopy(DEFAULT.blindOrder);
   const types=Object.keys(C.blind.fabrics);
   return `<div class="adm-sec">
-  <h3>블라인드 종류 순서</h3>
+  <h3>블라인드 종류 이름·순서</h3>
   ${C.blindOrder.map((t,i)=>`
   <div class="pi" style="justify-content:space-between;">
-    <span style="font-size:13px;font-weight:600;">${t}</span>
+    <input type="text" aria-label="블라인드 종류 이름" placeholder="${t}" value="${blindLabel(t)}" onchange="renameBlindType(${i},this.value)">
     <div style="display:flex;gap:4px;">
       <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveBlindOrder(${i},-1)">▲</button>
       <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveBlindOrder(${i},1)">▼</button>
@@ -1919,7 +1921,7 @@ function admBlind(){
   </div>`).join('')}
   <h3 style="margin-top:12px">블라인드 단가 목록</h3>
   ${types.map(type=>`
-  <h4>${type}</h4>
+  <h4>${blindLabel(type)}</h4>
   ${adjBar('blind:'+type)}
   ${C.blind.fabrics[type].map((f,i)=>`
   <div class="pi fab">
@@ -1953,6 +1955,19 @@ function admBlind(){
     <button class="btn btn-primary" onclick="addBlindFee()">추가</button>
   </div>
   </div>`;
+}
+function setLabel(store, key, original, value){
+  const v = value.replace(/[<>"&]/g,'').replace(/\s*\/\s*/g,'·').trim();
+  if(v && v!==original) store[key] = v; else delete store[key];  // 비우면 원래 이름으로
+}
+function renameBlindType(i, value){
+  const t = C.blindOrder[i];
+  setLabel(C.blind.labels ||= {}, t, t, value);
+  saveC(); updateBlindSelect(); renderAdmin();
+}
+function renameTab(key, value){
+  setLabel(C.tabNames ||= {}, key, TAB_DEFS.find(d=>d.key===key).label, value);
+  saveC(); renderTabs(); renderAdmin();
 }
 function moveBlindOrder(i, dir){
   const arr = C.blindOrder;
@@ -2127,7 +2142,7 @@ function renderTabs(){
   container.innerHTML = order.map(key=>{
     const def = TAB_DEFS.find(d=>d.key===key);
     if(!def) return '';
-    return `<button class="tab" onclick="switchTab('${def.panel}',this)">${def.label}</button>`;
+    return `<button class="tab" onclick="switchTab('${def.panel}',this)">${tabLabel(def)}</button>`;
   }).join('');
   const first = container.querySelector('.tab');
   if(first){
