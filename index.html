@@ -147,6 +147,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 .pay-pick button{flex:1 1 30%;padding:11px 8px;border:1.5px solid #c5cfdc;border-radius:8px;background:#fff;color:#333;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
 .pay-pick button[aria-pressed=true]{border-color:#1b64da;background:#e8f1fe;color:#1b64da}
 .acct{border:1.5px solid #d8dde5;border-radius:8px;padding:8px 12px 12px;margin:8px 0}
+.qr-up{display:inline-block;cursor:pointer}.qr-up input{position:absolute;width:1px;height:1px;opacity:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css" media="print" onload="this.media='all'">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -154,7 +155,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 <body>
 
 <header>
-  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 16</div></div>
+  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 17</div></div>
   <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
 </header>
 
@@ -579,7 +580,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
             <span>잔금</span><span id="ct-balance">-</span>
           </div>
         </div>
-        <div class="pay-title no-print">입금 계좌 선택</div>
+        <div class="pay-title no-print">결제 방법 선택</div>
         <div class="pay-pick no-print" id="pay-pick"></div>
         <div class="bank-info">
           <span id="sidebar-account"></span>
@@ -640,7 +641,7 @@ const DEFAULT = {
     visit:'출장비', joined:'연창', handle:'손잡이',
     sPleat:'나비주름', aPleat:'민주름', nPleat:'나비주름', nSmall:'소폭나비', nLarge:'대폭나비',
     qTitle:'견적서', qNamed:'님 견적서', qVat:'부가세 포함', qDisc:'할인 적용', qEtc:'기타',
-    qPay:'결제 안내', qDeposit:'계약금', qBalance:'잔금', qHolder:'예금주',
+    qPay:'결제 안내', qDeposit:'계약금', qBalance:'잔금', qHolder:'예금주', qQr:'QR로 결제하실 수 있습니다',
     qPayNote:'잔금은 제품 설치 및 시공 완료 후\n당일 지급을 원칙으로 합니다.',
     qInfo:'계약 정보', qDate:'계약일', qAddr:'시공주소', qManager:'담당자',
     qAs:'AS 제외사항', qAsNote:'기능상 하자 또는 시공상 명백한 하자는\n제외사항에 해당하지 않습니다.',
@@ -699,8 +700,10 @@ const DEFAULT = {
   },
   accounts:[
     {label:'현금결제', bank:'국민은행', account:'674702-04-180330', holder:'문정현'},
-    {label:'울산페이', bank:'', account:'', holder:'문정현'}
+    {label:'울산페이', bank:'', account:'', holder:'문정현'},
+    {label:'카드결제', bank:'', account:'', holder:'', note:'카드결제로 진행합니다.'}
   ],
+  cardAdded:true,
   shop:{
     name:'퓨어커튼',
     phone:'010-5679-1185',
@@ -837,6 +840,10 @@ function loadC(){
   if(!C.accounts?.length){
     const {bank, account, holder} = C.shop;
     C.accounts = [{label:'현금결제', bank, account, holder}, {label:'울산페이', bank:'', account:'', holder}];
+  }
+  if(!C.cardAdded){
+    if(!C.accounts.some(a=>a.label.includes('카드'))) C.accounts.push(deepCopy(DEFAULT.accounts[2]));
+    C.cardAdded = true;
   }
   // 부가서비스를 직접 고칠 수 있게 되기 전의 저장분은 한 번만 기본값으로 맞춤
   const firstOwn = !C.blind.extrasOwn;
@@ -1017,23 +1024,34 @@ addEventListener('message', e=>{
 // ─── 결제 계좌 ───────────────────────────────────────────────
 function payIndex(){ const i = +(localStorage.getItem('quotePay')||0); return C.accounts[i] ? i : 0; }
 function pay(){ return C.accounts[payIndex()]; }
+function payReady(a){ return !!(a.bank || a.account || a.qr || a.note); }
 function choosePay(i){ localStorage.setItem('quotePay', i); renderPay(); }
 function resetPay(){ localStorage.removeItem('quotePay'); renderPay(); }
 function renderPay(){
-  const cur = payIndex(), a = C.accounts[cur], ready = a.bank || a.account;
+  const cur = payIndex(), a = C.accounts[cur];
   document.getElementById('pay-pick').innerHTML = C.accounts.map((x,i)=>`<button type="button" aria-pressed="${i===cur}" onclick="choosePay(${i})">${escA(x.label)}</button>`).join('');
-  document.getElementById('sidebar-account').innerHTML = ready
-    ? `${escA(a.bank)} ${escA(a.account)}${a.holder?`<br>예금주: ${escA(a.holder)}`:''}`
-    : `${escA(a.label)} 계좌가 비어 있습니다.<br>관리자 설정에서 적어주세요.`;
+  document.getElementById('sidebar-account').innerHTML = payReady(a) ? [
+    a.bank||a.account ? `${escA(a.bank)} ${escA(a.account)}` : escA(a.label),
+    (a.bank||a.account)&&a.holder ? `예금주: ${escA(a.holder)}` : '',
+    escA(a.note).replace(/\n/g,'<br>'),
+    a.qr ? `<img src="${a.qr}" alt="${escA(a.label)} QR" style="width:130px;margin-top:8px;background:#fff;border-radius:6px;">` : ''
+  ].filter(Boolean).join('<br>') : `${escA(a.label)} 정보가 비어 있습니다.<br>관리자 설정에서 적어주세요.`;
 }
 function smsText(){
   const {total, deposit, balance} = quoteTotals(), a = pay();
-  const v = {상호:C.shop.name, 총액:won(total), 계약금:won(deposit), 잔금:won(balance), 은행:a.bank, 계좌:a.account, 예금주:a.holder, 결제:a.label, 전화:C.shop.phone};
-  return C.txt.sms.replace(/\{([^{}]+)\}/g, (m,k)=> v[k.trim()] ?? m);
+  const v = {상호:C.shop.name, 총액:won(total), 계약금:won(deposit), 잔금:won(balance), 은행:a.bank, 계좌:a.account, 예금주:a.bank||a.account ? a.holder : '', 결제:a.label, 안내:a.note||'', 전화:C.shop.phone};
+  const optional = ['은행','계좌','예금주','안내'];
+  // 계좌가 없는 결제(카드 등)는 계좌 줄을 통째로 뺌
+  const lines = C.txt.sms.split('\n').filter(l=>{
+    const keys = [...l.matchAll(/\{([^{}]+)\}/g)].map(m=>m[1].trim());
+    return !keys.length || !keys.every(k=>optional.includes(k) && !v[k]);
+  });
+  const text = lines.join('\n').replace(/\{([^{}]+)\}/g, (m,k)=> v[k.trim()] ?? m).replace(/\n{3,}/g,'\n\n');
+  return a.note && !C.txt.sms.includes('{안내}') ? `${text}\n\n${a.note}` : text;
 }
 function sendSMS(){
   if(!quotes.length){ alert('견적 항목이 없습니다.'); return; }
-  if(!pay().bank && !pay().account){ alert(`${pay().label} 계좌가 비어 있습니다.\n관리자 설정의 '결제 계좌'에서 먼저 적어주세요.`); return; }
+  if(!payReady(pay())){ alert(`${pay().label} 정보가 비어 있습니다.\n관리자 설정의 '결제 방법·계좌·QR'에서 먼저 적어주세요.`); return; }
   const msg = smsText();
   generateQuoteImage().then(()=>{ window.location.href = 'sms:?body='+encodeURIComponent(msg); });
 }
@@ -1104,8 +1122,8 @@ async function generateQuoteImage(){
     <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;line-height:1.5;padding:6px 0;"><div>${t(T.qDeposit)}</div><div style="font-weight:700;color:#1b64da;">${won(deposit)}</div></div>
     <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;line-height:1.5;padding:6px 0;"><div>${t(T.qBalance)}</div><div>${won(balance)}</div></div>
     <div style="background:#f2f4f6;border-radius:14px;padding:16px 18px;margin-top:14px;">
-      <div style="font-size:22px;font-weight:700;line-height:1.5;">${t(P.bank)} ${t(P.account)}</div>
-      ${P.holder?`<div style="font-size:18px;color:#4e5968;line-height:1.5;">${t(T.qHolder)} ${t(P.holder)}</div>`:''}
+      <div style="font-size:22px;font-weight:700;line-height:1.5;">${P.bank||P.account ? `${t(P.bank)} ${t(P.account)}` : t(P.label)}</div>
+      ${P.holder&&(P.bank||P.account)?`<div style="font-size:18px;color:#4e5968;line-height:1.5;">${t(T.qHolder)} ${t(P.holder)}</div>`:''}${P.note?`<div style="font-size:18px;color:#4e5968;line-height:1.5;margin-top:4px;">${tl(P.note)}</div>`:''}${P.qr?`<div style="text-align:center;background:#fff;border-radius:12px;padding:18px 12px 14px;margin-top:14px;"><img src="${P.qr}" style="width:280px;"><div style="font-size:18px;font-weight:600;color:#191f28;line-height:1.5;margin-top:8px;">${t(T.qQr)}</div></div>`:''}
     </div>
     <div style="font-size:18px;color:#4e5968;line-height:1.6;margin-top:14px;">${tl(T.qPayNote)}</div>
   </div>
@@ -1744,14 +1762,14 @@ function admBasics(){
     textRow('나비 소폭','txt.nSmall','setName')+textRow('나비 대폭','txt.nLarge','setName'))}
   ${fold('quote','고객 견적서 글자',
     textRow('제목','txt.qTitle')+textRow('고객명 뒤','txt.qNamed')+textRow('부가세 안내','txt.qVat')+textRow('할인 안내','txt.qDisc')+textRow('위치 없을 때','txt.qEtc')+
-    textRow('결제 제목','txt.qPay')+textRow('계약금','txt.qDeposit')+textRow('잔금','txt.qBalance')+textRow('예금주','txt.qHolder')+areaRow('결제 안내문','txt.qPayNote',3)+
+    textRow('결제 제목','txt.qPay')+textRow('계약금','txt.qDeposit')+textRow('잔금','txt.qBalance')+textRow('예금주','txt.qHolder')+textRow('QR 안내','txt.qQr')+areaRow('결제 안내문','txt.qPayNote',3)+
     textRow('계약 제목','txt.qInfo')+textRow('계약일','txt.qDate')+textRow('시공주소','txt.qAddr')+textRow('담당자','txt.qManager')+textRow('AS 제목','txt.qAs')+
     C.txt.as.map((x,i)=>`<div class="set-pair as">
       <input type="text" aria-label="AS 구분" placeholder="구분" value="${escA(x.k)}" onchange="setRowField(this,'txt.as',${i},'k')">
       <textarea rows="3" aria-label="AS 내용" placeholder="내용" onchange="setRowField(this,'txt.as',${i},'v')">${escA(x.v)}</textarea>
       <button class="btn btn-danger" onclick="delRow('txt.as',${i})">삭제</button></div>`).join('')+
     `<button class="btn btn-primary" onclick="addRow('txt.as',{k:'',v:''})">AS 항목 추가</button>`+areaRow('AS 마지막 안내문','txt.qAsNote',3))}
-  ${fold('sms','문자 내용', areaRow('{총액}처럼 괄호로 된 글자는 보낼 때 실제 값으로 바뀝니다. 쓸 수 있는 것: {상호} {총액} {계약금} {잔금} {은행} {계좌} {예금주} {전화} {결제}','txt.sms',14))}
+  ${fold('sms','문자 내용', areaRow('{총액}처럼 괄호로 된 글자는 보낼 때 실제 값으로 바뀝니다. 쓸 수 있는 것: {상호} {총액} {계약금} {잔금} {은행} {계좌} {예금주} {전화} {결제} {안내}','txt.sms',14))}
   ${fold('formula','계산 공식 (바꾸면 금액이 달라집니다)',
     `<h4>속지커튼: (가로 + 여유) × 배수 ÷ 야드폭 = 야드수</h4>`+numRow('여유','opt.sAdd','mm')+numRow('배수','opt.sFold','배',P)+numRow('야드폭','opt.sYard','mm',P)+
     numRow('기장 추가 기준','opt.sHBase','cm 초과')+numRow('1cm마다 원단가의','opt.sHPct','%')+
@@ -1870,6 +1888,22 @@ function setAccount(i, k, el){
   if(k==='label' && !v){ el.value = C.accounts[i].label; return; }
   C.accounts[i][k] = v; el.value = v; saveC(); renderPay();
 }
+async function setQr(i, el){
+  const file = el.files[0]; if(!file) return;
+  const url = URL.createObjectURL(file);
+  try{
+    const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, 800/Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth*k); c.height = Math.round(img.naturalHeight*k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+    const png = c.toDataURL('image/png'), before = C.accounts[i].qr;
+    C.accounts[i].qr = png.length < 400000 ? png : c.toDataURL('image/jpeg',0.9);
+    try{ saveC(); }catch(e){ C.accounts[i].qr = before; alert('사진을 저장할 공간이 부족합니다.'); return; }
+    renderPay(); renderAdmin();
+  }catch(e){ alert('이 사진은 열 수 없습니다. QR 화면을 캡처한 사진으로 다시 올려주세요.'); }
+  finally{ URL.revokeObjectURL(url); }
+}
 function addAccount(){ C.accounts.push({label:'새 계좌', bank:'', account:'', holder:C.shop.holder}); saveC(); renderPay(); renderAdmin(); }
 function removeAccount(i){
   if(C.accounts.length<2){ alert('계좌가 하나는 있어야 합니다.'); return; }
@@ -1894,10 +1928,16 @@ function admShop(){
       <input type="text" value="${esc(C.shop.holder)}" onchange="C.shop.holder=this.value;saveC();updateShopHeader()">
     </div>
   </div>
-  <h3 style="margin-top:12px">결제 계좌</h3>
+  <h3 style="margin-top:12px">결제 방법·계좌·QR</h3>
   <div style="font-size:12px;color:#666;margin-bottom:4px;">견적 보낼 때 이 중에서 고릅니다. 맨 위 계좌가 처음에 선택됩니다.</div>
   ${C.accounts.map((x,i)=>`<div class="acct">
     ${[['label','구분'],['bank','은행명'],['account','계좌번호'],['holder','예금주']].map(([k,l])=>`<label class="set-row wide"><span>${l}</span><input type="text" data-acct="${i}.${k}" value="${escA(x[k])}" placeholder="${k==='label'?'예: 울산페이':''}" onchange="setAccount(${i},'${k}',this)"></label>`).join('')}
+    <label class="set-row area"><span>안내문 (견적서와 문자에 나옵니다)</span><textarea rows="2" data-acct="${i}.note" onchange="setAccount(${i},'note',this)">${escA(x.note)}</textarea></label>
+    <div class="set-row"><span>QR 사진</span>${x.qr?`<img src="${x.qr}" alt="등록된 QR" style="width:90px;border:1px solid #d8dde5;">`:'<em style="width:auto">없음</em>'}</div>
+    <div style="display:flex;gap:7px;margin:4px 0 12px;">
+      <label class="btn btn-primary qr-up">${x.qr?'QR 바꾸기':'QR 사진 올리기'}<input type="file" accept="image/*" onchange="setQr(${i},this)"></label>
+      ${x.qr?`<button class="btn btn-secondary" onclick="delete C.accounts[${i}].qr;saveC();renderPay();renderAdmin()">QR 빼기</button>`:''}
+    </div>
     <button class="btn btn-danger" onclick="removeAccount(${i})">이 계좌 삭제</button>
   </div>`).join('')}
   <button class="btn btn-primary" onclick="addAccount()">계좌 추가</button>
