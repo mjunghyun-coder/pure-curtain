@@ -126,7 +126,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 <body>
 
 <header>
-  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 8</div></div>
+  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 9</div></div>
   <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
 </header>
 
@@ -411,7 +411,6 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
           <div style="font-size:11px;color:#aaa;margin-top:3px">※ 가격표에서 실측보다 한 단계 큰 사이즈로 계산</div>
         </div>
       </div>
-      <div class="opt-item"><input type="checkbox" id="rm-combo" onchange="calcRoman()"><label for="rm-combo">콤비줄 (+2,000원)</label></div>
       <div class="opt-item"><input type="checkbox" id="rm-opt-visit" onchange="calcRoman()"><label for="rm-opt-visit">출장비 (20,000원)</label></div>
       <div id="rm-missing" style="color:#c0392b;font-size:13px;margin-top:8px;"></div>
       <div class="result-box" id="rm-result" style="display:none">
@@ -729,7 +728,7 @@ const DEFAULT = {
   roman:{
     wStep:30, wPrice:10000,
     hStep:10, hPrice:3000,
-    comboPrice:2000,
+    comboPrice:3000, comboIncluded:true,
     fabrics:[
       {name:'벨르', price:60000, table:[60000,71500,101000,63500,74500,104500,68000,79000,108500]}
     ],
@@ -833,6 +832,7 @@ let C;
 // 로만쉐이드 가격표: table[세로 순번*3 + 가로 순번]
 const ROMAN_W = [120,140,170], ROMAN_H = [160,190,230];
 function migrateRomanTables(){
+  if(!C.roman.comboIncluded){ C.roman.comboPrice = 3000; C.roman.comboIncluded = true; }
   if(!C.roman.belleOnly){
     const unused = ['모닝커피','퓨어순수','실키크레이프','프렌치','60수라헬','워싱링크'];
     C.roman.fabrics = C.roman.fabrics.filter(f=>!unused.includes(f.name.replace(/\s/g,'')));
@@ -1353,7 +1353,7 @@ function calcRomanCore(){
   const hSteps = Math.ceil(Math.max(0, h-ROMAN_H[2]) / rm.hStep);
   const wExtra = wSteps * rm.wPrice;
   const hExtra = hSteps * rm.hPrice;
-  const combo = document.getElementById('rm-combo')?.checked ? rm.comboPrice : 0;
+  const combo = rm.comboPrice;  // 콤비줄은 항상 포함
   const install = getRomanInstall(w);
   const visit = document.getElementById('rm-opt-visit')?.checked ? 20000 : 0;
   const total = r1000(basePrice + wExtra + hExtra + combo + install + visit);
@@ -1384,10 +1384,8 @@ function makeRoman(){
   if(!d){ alert('가로 사이즈를 입력해주세요.'); return null; }
   if(d.missing){ alert(`${d.missing} 가격이 없습니다. 관리자 설정에서 입력해 주세요.`); return null; }
   const location = document.getElementById('rm-location')?.value||'';
-  const combo = document.getElementById('rm-combo')?.checked ? '콤비줄' : '';
   const visit = document.getElementById('rm-opt-visit')?.checked ? '출장비' : '';
-  const opts = [combo, visit].filter(Boolean);
-  const nameStr = [location, '로만쉐이드', d.fab.name, ...opts].filter(Boolean).join(' / ');
+  const nameStr = [location, '로만쉐이드', d.fab.name, visit].filter(Boolean).join(' / ');
   return {name:nameStr, price:d.total,
     detail:`${d.w}×${d.h}cm`};
 }
@@ -1970,7 +1968,7 @@ function admRoman(){
     <input type="number" value="${rm.hPrice}" style="width:80px" onchange="C.roman.hPrice=+this.value||0;saveC();calcRoman()"><span class="unit">원</span>
   </div>
   <div class="pi" style="flex-wrap:wrap;gap:6px;">
-    <span class="unit">콤비줄</span><input type="number" value="${rm.comboPrice}" style="width:80px" onchange="C.roman.comboPrice=+this.value||0;saveC()"><span class="unit">원</span>
+    <span class="unit">콤비줄 (항상 포함)</span><input type="number" value="${rm.comboPrice}" style="width:80px" onchange="C.roman.comboPrice=+this.value||0;saveC();calcRoman()"><span class="unit">원</span>
   </div>
   <h3 style="margin-top:12px">로만쉐이드 설치비 (가로 기준)</h3>
   ${rm.fees.map((f,i)=>`
