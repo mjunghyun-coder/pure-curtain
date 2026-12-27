@@ -116,6 +116,9 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 #addr-layer.open{display:flex}
 #addr-frame{flex:1;min-height:0}
 #addr-frame iframe{width:100%;height:100%;border:0}
+.rm-grid{flex:1 1 100%;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:5px;align-items:center;font-size:12px;color:#555;text-align:center}
+.pi .rm-grid input[type=number]{width:100%;min-width:0;padding:8px 4px;text-align:center}
+.pi.fab:has(.rm-grid){flex-wrap:wrap}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css" media="print" onload="this.media='all'">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -123,7 +126,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 <body>
 
 <header>
-  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">12월 27일 버전 3</div></div>
+  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">12월 27일 버전 4</div></div>
   <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
 </header>
 
@@ -405,13 +408,14 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
         <div class="form-group">
           <label>세로 (cm)</label>
           <input type="number" id="rm-height" placeholder="예: 160" oninput="calcRoman()">
-          <div style="font-size:11px;color:#aaa;margin-top:3px">※ 160cm 미만은 160cm로 계산</div>
+          <div style="font-size:11px;color:#aaa;margin-top:3px">※ 가격표에서 실측보다 한 단계 큰 사이즈로 계산</div>
         </div>
       </div>
       <div class="opt-item"><input type="checkbox" id="rm-combo" onchange="calcRoman()"><label for="rm-combo">콤비줄 (+2,000원)</label></div>
       <div class="opt-item"><input type="checkbox" id="rm-opt-visit" onchange="calcRoman()"><label for="rm-opt-visit">출장비 (20,000원)</label></div>
+      <div id="rm-missing" style="color:#c0392b;font-size:13px;margin-top:8px;"></div>
       <div class="result-box" id="rm-result" style="display:none">
-        <div class="result-row"><span>원단 기본가</span><span id="rm-base"></span></div>
+        <div class="result-row"><span id="rm-base-label"></span><span id="rm-base"></span></div>
         <div class="result-row" id="rm-wextra-row" style="display:none"><span>가로 추가</span><span id="rm-wextra"></span></div>
         <div class="result-row" id="rm-hextra-row" style="display:none"><span>세로 추가</span><span id="rm-hextra"></span></div>
         <div class="result-row"><span>설치비</span><span id="rm-install"></span></div>
@@ -721,18 +725,17 @@ const DEFAULT = {
     holder:'문정현'
   },
   roman:{
-    baseW:120, baseH:160,
     wStep:30, wPrice:10000,
     hStep:10, hPrice:3000,
     comboPrice:2000,
     fabrics:[
-      {name:'벨르',       price:60000},
-      {name:'모닝커피',   price:58000},
-      {name:'퓨어순수',   price:46000},
-      {name:'실키크레이프', price:61000},
-      {name:'프렌치',     price:62000},
-      {name:'60수 라헬',  price:47000},
-      {name:'워싱링크',   price:51500}
+      {name:'벨르', price:60000, table:[60000,71500,101000,63500,74500,104500,68000,79000,108500]},
+      {name:'모닝커피', price:58000, table:[58000,69000,96500,61500,72500,100000,66000,77000,104500]},
+      {name:'퓨어순수', price:46000, table:[46000,57000,83500,49500,60500,86500,53500,64500,91000]},
+      {name:'실키크레이프', price:61000, table:[61000,72500,102000,64500,75500,105500,78000,80000,109500]},
+      {name:'프렌치', price:62000, table:[62000,73500,103000,65500,76500,106500,79000,81000,110500]},
+      {name:'60수 라헬', price:47000, table:[47000,58000,84500,50500,61500,87500,54500,65500,92000]},
+      {name:'워싱링크', price:51500, table:[51500,62500,89000,55000,66000,92000,59000,70000,96500]}
     ],
     fees:[
       {minW:0,   maxW:160, fee:35000},
@@ -831,6 +834,16 @@ const DEFAULT = {
 
 // ─── CONFIG LOAD/SAVE ────────────────────────────────────────
 let C;
+// 로만쉐이드 가격표: table[세로 순번*3 + 가로 순번]
+const ROMAN_W = [120,140,170], ROMAN_H = [160,190,230];
+function migrateRomanTables(){
+  C.roman.fabrics.forEach(f=>{
+    if(f.table) return;
+    const d = DEFAULT.roman.fabrics.find(x=>x.name.replace(/\s/g,'')===f.name.replace(/\s/g,''));
+    // 이미 조정해 둔 단가는 같은 비율로 표 전체에 반영
+    f.table = d ? d.table.map(p=>Math.round(p*f.price/d.price/10)*10) : [f.price,0,0,0,0,0,0,0,0];
+  });
+}
 function loadC(){
   try{ C = JSON.parse(localStorage.getItem('curtainCfg')) || deepCopy(DEFAULT); }
   catch(e){ C = deepCopy(DEFAULT); }
@@ -838,6 +851,7 @@ function loadC(){
   if(!C.ammak.widthFees) C.ammak.widthFees = deepCopy(DEFAULT.ammak.widthFees);
   if(!C.parts) C.parts = deepCopy(DEFAULT.parts);
   if(!C.roman) C.roman = deepCopy(DEFAULT.roman);
+  migrateRomanTables();
   if(!C.blindOrder) C.blindOrder = deepCopy(DEFAULT.blindOrder);
   if(!C.tabOrder) C.tabOrder = deepCopy(DEFAULT.tabOrder);
   if(!C.shop) C.shop = deepCopy(DEFAULT.shop);
@@ -1328,21 +1342,27 @@ function calcRomanCore(){
   if(!w||w<=0) return null;
   const fab = rm.fabrics[fi];
   if(!fab) return null;
-  const h = Math.max(hRaw||rm.baseH, rm.baseH);
-  const wSteps = w > rm.baseW ? Math.ceil((w - rm.baseW) / rm.wStep) : 0;
-  const hSteps = h > rm.baseH ? Math.ceil((h - rm.baseH) / rm.hStep) : 0;
-  const basePrice = fab.price;
+  const h = hRaw||ROMAN_H[0];
+  const wi = ROMAN_W.findIndex(x=>w<=x), hi = ROMAN_H.findIndex(x=>h<=x);
+  const cw = wi<0 ? 2 : wi, ch = hi<0 ? 2 : hi;
+  const basePrice = fab.table[ch*3+cw];
+  const tableSize = `${ROMAN_W[cw]}×${ROMAN_H[ch]}`;
+  if(!basePrice) return {missing:`${fab.name} ${tableSize}`};
+  const wSteps = Math.ceil(Math.max(0, w-ROMAN_W[2]) / rm.wStep);
+  const hSteps = Math.ceil(Math.max(0, h-ROMAN_H[2]) / rm.hStep);
   const wExtra = wSteps * rm.wPrice;
   const hExtra = hSteps * rm.hPrice;
   const combo = document.getElementById('rm-combo')?.checked ? rm.comboPrice : 0;
   const install = getRomanInstall(w);
   const visit = document.getElementById('rm-opt-visit')?.checked ? 20000 : 0;
   const total = r100(basePrice + wExtra + hExtra + combo + install + visit);
-  return {fab, w, h, hRaw, basePrice, wExtra, hExtra, wSteps, hSteps, combo, install, visit, total};
+  return {fab, w, h, tableSize, basePrice, wExtra, hExtra, wSteps, hSteps, combo, install, visit, total};
 }
 function calcRoman(){
   const d = calcRomanCore();
-  if(!d){ document.getElementById('rm-result').style.display='none'; return; }
+  document.getElementById('rm-missing').textContent = d?.missing ? `${d.missing} 가격이 없습니다. 관리자 설정에서 입력해 주세요.` : '';
+  if(!d || d.missing){ document.getElementById('rm-result').style.display='none'; return; }
+  document.getElementById('rm-base-label').textContent = `표 가격 (${d.tableSize})`;
   document.getElementById('rm-base').textContent = won(d.basePrice);
   const wr=document.getElementById('rm-wextra-row');
   const hr=document.getElementById('rm-hextra-row');
@@ -1357,13 +1377,14 @@ function calcRoman(){
 function makeRoman(){
   const d = calcRomanCore();
   if(!d){ alert('가로 사이즈를 입력해주세요.'); return null; }
+  if(d.missing){ alert(`${d.missing} 가격이 없습니다. 관리자 설정에서 입력해 주세요.`); return null; }
   const location = document.getElementById('rm-location')?.value||'';
   const combo = document.getElementById('rm-combo')?.checked ? '콤비줄' : '';
   const visit = document.getElementById('rm-opt-visit')?.checked ? '출장비' : '';
   const opts = [combo, visit].filter(Boolean);
   const nameStr = [location, '로만쉐이드', d.fab.name, ...opts].filter(Boolean).join(' / ');
   return {name:nameStr, price:d.total,
-    detail:`${d.w}×${d.h}cm`+(d.hRaw<C.roman.baseH&&d.hRaw>0?` (입력${d.hRaw}→최소${C.roman.baseH})`:'')};
+    detail:`${d.w}×${d.h}cm`};
 }
 
 // ─── 블라인드 ────────────────────────────────────────────────
@@ -1681,11 +1702,12 @@ function adjBar(key){
 }
 function adjApply(key,val,type){
   const picked=adjList(key).filter(f=>adjPicked.has(f));
-  (adjUndoStack[key] ||= []).push(picked.map(f=>[f,f.price]));
-  picked.forEach(f=>{ f.price=Math.max(0, type==='pct' ? Math.round(f.price*(100+val)/1000)*10 : f.price+val); });
+  (adjUndoStack[key] ||= []).push(picked.map(f=>[f,f.price,f.table&&[...f.table]]));
+  const next = p => !p ? p : Math.max(0, type==='pct' ? Math.round(p*(100+val)/1000)*10 : p+val);
+  picked.forEach(f=>{ f.price=next(f.price); if(f.table) f.table=f.table.map(next); });
   adjRefresh(key);
 }
-function adjUndo(key){ adjUndoStack[key].pop().forEach(([f,price])=>{ f.price=price; }); adjRefresh(key); }
+function adjUndo(key){ adjUndoStack[key].pop().forEach(([f,price,table])=>{ f.price=price; if(table) f.table=table; }); adjRefresh(key); }
 
 function admSokji(){
   return `<div class="adm-sec">
@@ -1900,25 +1922,24 @@ function admRoman(){
     <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveRomanFab(${i},-1)">▲</button>
     <button class="btn btn-secondary" style="padding:2px 7px;font-size:11px;" onclick="moveRomanFab(${i},1)">▼</button>
     <input type="text" value="${esc(f.name)}" onchange="C.roman.fabrics[${i}].name=this.value;saveC();initRoman()">
-    <input type="number" value="${f.price}" onchange="C.roman.fabrics[${i}].price=+this.value||0;saveC();initRoman()">
-    <span class="unit">원</span>
     <button class="btn btn-danger" onclick="C.roman.fabrics.splice(${i},1);saveC();initRoman();renderAdmin()">삭제</button>
+    <div class="rm-grid">
+      <span></span>${ROMAN_W.map(w=>`<span>가로 ${w}</span>`).join('')}
+      ${ROMAN_H.map((h,hi)=>`<span>세로 ${h}</span>`+ROMAN_W.map((w,wi)=>`<input type="number" aria-label="${w}×${h} 가격" value="${f.table[hi*3+wi]||''}" onchange="setRomanPrice(${i},${hi*3+wi},+this.value||0)">`).join('')).join('')}
+    </div>
   </div>`).join('')}
   <div class="add-row">
-    <input type="text" id="nrm-name" placeholder="원단명">
-    <input type="number" id="nrm-price" placeholder="기본가">
+    <input type="text" id="nrm-name" placeholder="새 원단명">
     <button class="btn btn-primary" onclick="addRomanFab()">추가</button>
   </div>
-  <h3 style="margin-top:12px">로만쉐이드 가격 규칙</h3>
+  <h3 style="margin-top:12px">표보다 큰 사이즈 추가금</h3>
   <div class="pi" style="flex-wrap:wrap;gap:6px;">
-    <span class="unit">기준가로</span><input type="number" value="${rm.baseW}" style="width:70px" onchange="C.roman.baseW=+this.value||0;saveC()"><span class="unit">cm</span>
-    <span class="unit">가로단계</span><input type="number" value="${rm.wStep}" style="width:70px" onchange="C.roman.wStep=+this.value||0;saveC()"><span class="unit">cm마다</span>
-    <input type="number" value="${rm.wPrice}" style="width:80px" onchange="C.roman.wPrice=+this.value||0;saveC()"><span class="unit">원</span>
+    <span class="unit">가로 ${ROMAN_W[2]} 초과</span><input type="number" value="${rm.wStep}" style="width:70px" onchange="C.roman.wStep=+this.value||30;saveC();calcRoman()"><span class="unit">cm마다</span>
+    <input type="number" value="${rm.wPrice}" style="width:80px" onchange="C.roman.wPrice=+this.value||0;saveC();calcRoman()"><span class="unit">원</span>
   </div>
   <div class="pi" style="flex-wrap:wrap;gap:6px;">
-    <span class="unit">기준세로</span><input type="number" value="${rm.baseH}" style="width:70px" onchange="C.roman.baseH=+this.value||0;saveC()"><span class="unit">cm</span>
-    <span class="unit">세로단계</span><input type="number" value="${rm.hStep}" style="width:70px" onchange="C.roman.hStep=+this.value||0;saveC()"><span class="unit">cm마다</span>
-    <input type="number" value="${rm.hPrice}" style="width:80px" onchange="C.roman.hPrice=+this.value||0;saveC()"><span class="unit">원</span>
+    <span class="unit">세로 ${ROMAN_H[2]} 초과</span><input type="number" value="${rm.hStep}" style="width:70px" onchange="C.roman.hStep=+this.value||10;saveC();calcRoman()"><span class="unit">cm마다</span>
+    <input type="number" value="${rm.hPrice}" style="width:80px" onchange="C.roman.hPrice=+this.value||0;saveC();calcRoman()"><span class="unit">원</span>
   </div>
   <div class="pi" style="flex-wrap:wrap;gap:6px;">
     <span class="unit">콤비줄</span><input type="number" value="${rm.comboPrice}" style="width:80px" onchange="C.roman.comboPrice=+this.value||0;saveC()"><span class="unit">원</span>
@@ -1941,12 +1962,16 @@ function admRoman(){
   </div>
   </div>`;
 }
+function setRomanPrice(i,cell,price){
+  const f = C.roman.fabrics[i];
+  f.table[cell] = price;
+  if(cell===0) f.price = price;
+  saveC(); initRoman();
+}
 function addRomanFab(){
   const n=document.getElementById('nrm-name').value.trim();
-  const p=+document.getElementById('nrm-price').value;
-  if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
-  if(!C.roman.fabrics) C.roman.fabrics=[];
-  C.roman.fabrics.push({name:n,price:p}); saveC(); initRoman(); renderAdmin();
+  if(!n){ alert('원단 이름을 입력하세요'); return; }
+  C.roman.fabrics.push({name:n, price:0, table:Array(9).fill(0)}); saveC(); initRoman(); renderAdmin();
 }
 function addRomanFee(){
   const minW=+document.getElementById('nrmf-minw').value||0;
