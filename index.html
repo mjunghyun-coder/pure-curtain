@@ -155,7 +155,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 <body>
 
 <header>
-  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 17</div></div>
+  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 18</div></div>
   <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
 </header>
 
@@ -640,10 +640,10 @@ const DEFAULT = {
   txt:{
     visit:'출장비', joined:'연창', handle:'손잡이',
     sPleat:'나비주름', aPleat:'민주름', nPleat:'나비주름', nSmall:'소폭나비', nLarge:'대폭나비',
-    qTitle:'견적서', qNamed:'님 견적서', qVat:'부가세 포함', qDisc:'할인 적용', qEtc:'기타',
+    qTitle:'견적서', qNamed:'님 견적서', qVat:'부가세 포함', qDisc:'할인 적용',
     qPay:'결제 안내', qDeposit:'계약금', qBalance:'잔금', qHolder:'예금주', qQr:'QR로 결제하실 수 있습니다',
     qPayNote:'잔금은 제품 설치 및 시공 완료 후\n당일 지급을 원칙으로 합니다.',
-    qInfo:'계약 정보', qDate:'계약일', qAddr:'시공주소', qManager:'담당자',
+    qDate:'계약일', qAddr:'시공주소', qManager:'담당자',
     qAs:'AS 제외사항', qAsNote:'기능상 하자 또는 시공상 명백한 하자는\n제외사항에 해당하지 않습니다.',
     as:[
       {k:'커튼', v:'원단 특성상 미세한 잡사·실밥·구김, 제작 치수 미세 오차, 조명에 따른 색상 차이'},
@@ -1083,61 +1083,58 @@ async function generateQuoteImage(){
   const two = n => ('0'+n).slice(-2);
   const dateStr = custDate ? custDate.replace(/-/g,'.') : `${now.getFullYear()}.${two(now.getMonth()+1)}.${two(now.getDate())}`;
 
-  const groups = new Map();
-  quotes.map(quoteRow).forEach(r=>{ if(!groups.has(r.location)) groups.set(r.location,[]); groups.get(r.location).push(r); });
-  const ordered = [...groups].sort((a,b)=>(a[0]===''?1:0)-(b[0]===''?1:0));
+  // 같은 위치끼리 모으고, 위치 없는 항목은 뒤로
+  const rows = quotes.map(quoteRow), order = [...new Set(rows.map(r=>r.location))].sort((x,y)=>(x===''?1:0)-(y===''?1:0));
+  rows.sort((x,y)=>order.indexOf(x.location)-order.indexOf(y.location));
 
-  const gap = '<div style="height:12px;background:#f2f4f6;"></div>';
-  const heading = v => `<div style="font-size:24px;font-weight:700;line-height:1.4;margin-bottom:12px;">${v}</div>`;
-  const line = (k,v) => v ? `<div style="display:flex;justify-content:space-between;padding:7px 0;font-size:18px;line-height:1.5;"><div style="flex-shrink:0;width:90px;color:#4e5968;">${k}</div><div style="flex:1;text-align:right;font-weight:600;color:#191f28;">${v}</div></div>` : '';
-  const item = r => `<div style="display:flex;padding:9px 0;">
-      <div style="flex:1;padding-right:16px;">
-        <div style="font-size:21px;font-weight:700;line-height:1.45;">${t(r.title)}</div>
-        ${r.memo?`<div style="font-size:19px;font-weight:600;color:#191f28;line-height:1.5;margin-top:1px;">${t(r.memo)}</div>`:''}
-        ${r.spec?`<div style="font-size:18px;color:#4e5968;line-height:1.5;margin-top:1px;">${t(r.spec)}</div>`:''}
+  const gap = '<div style="height:8px;background:#f2f4f6;"></div>';
+  const one = v => t(v).replace(/\n/g,' ');
+  const line = (k,v) => v ? `<div style="display:flex;padding:2px 0;font-size:17px;line-height:1.45;"><div style="flex-shrink:0;width:82px;color:#4e5968;">${k}</div><div style="flex:1;font-weight:600;color:#191f28;">${v}</div></div>` : '';
+  const item = (r,i) => `<div style="padding:10px 0;${i?'border-top:1px solid #e5e8eb;':''}">
+      <div style="display:flex;font-size:21px;font-weight:700;line-height:1.4;">
+        <div style="flex:1;padding-right:12px;">${r.location?`<span style="color:#4e5968;">${t(r.location)}</span> `:''}${t(r.title)}</div>
+        <div style="flex-shrink:0;white-space:nowrap;">${won(r.price)}</div>
       </div>
-      <div style="flex-shrink:0;font-size:21px;font-weight:700;line-height:1.45;white-space:nowrap;">${won(r.price)}</div>
+      ${r.memo?`<div style="font-size:18px;font-weight:600;color:#191f28;line-height:1.4;">${t(r.memo)}</div>`:''}
+      ${r.spec?`<div style="font-size:17px;color:#4e5968;line-height:1.4;">${t(r.spec)}</div>`:''}
     </div>`;
-  const asRow = (k,v) => `<div style="display:flex;padding:4px 0;"><div style="width:88px;flex-shrink:0;font-weight:700;color:#191f28;">${k}</div><div style="flex:1;">${v}</div></div>`;
+  const half = (k,v,c) => `<div style="flex:1;"><div style="font-size:17px;font-weight:600;color:#4e5968;line-height:1.4;">${k}</div><div style="font-size:25px;font-weight:700;color:${c};line-height:1.35;">${v}</div></div>`;
   const totalNote = [vat?t(T.qVat):'', disc?`${won(disc)} ${t(T.qDisc)}`:''].filter(Boolean).join(', ');
+  const hasBank = P.bank||P.account;
 
   const div = document.createElement('div');
   div.style.cssText = `position:fixed;left:-9999px;top:0;width:480px;background:#fff;color:#191f28;font-family:${QUOTE_FONT};word-break:keep-all;overflow-wrap:break-word;`;
   div.innerHTML = `
-  <div style="padding:36px 26px 34px;">
-    <div style="font-size:18px;font-weight:700;color:#4e5968;line-height:1.5;">${t(C.shop.name)}</div>
-    <div style="font-size:26px;font-weight:700;line-height:1.45;margin-top:22px;">${custName?t(custName)+t(T.qNamed):t(T.qTitle)}</div>
-    <div style="font-size:50px;font-weight:800;line-height:1.3;margin-top:2px;">${won(total)}</div>
-    ${totalNote?`<div style="font-size:18px;color:#4e5968;line-height:1.5;margin-top:4px;">${totalNote}</div>`:''}
+  <div style="padding:22px 24px 16px;">
+    <div style="display:flex;font-size:17px;font-weight:600;color:#4e5968;line-height:1.4;"><div style="flex:1;">${t(C.shop.name)}</div><div>${t(T.qDate)} ${dateStr}</div></div>
+    <div style="font-size:23px;font-weight:700;line-height:1.4;margin-top:8px;">${custName?t(custName)+t(T.qNamed):t(T.qTitle)}</div>
+    <div style="font-size:46px;font-weight:800;line-height:1.2;">${won(total)}</div>
+    ${totalNote?`<div style="font-size:17px;color:#4e5968;line-height:1.4;margin-top:2px;">${totalNote}</div>`:''}
   </div>
   ${gap}
-  <div style="padding:30px 26px 22px;">
-    ${ordered.map(([loc,rows],i)=>`<div style="${i?'margin-top:20px;':''}">
-      ${loc||ordered.length>1?`<div style="font-size:18px;font-weight:700;color:#4e5968;line-height:1.5;margin-bottom:2px;">${t(loc)||t(T.qEtc)}</div>`:''}
-      ${rows.map(item).join('')}</div>`).join('')}
-  </div>
-  ${gap}
-  <div style="padding:30px 26px 26px;">
-    ${heading(t(T.qPay))}
-    <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;line-height:1.5;padding:6px 0;"><div>${t(T.qDeposit)}</div><div style="font-weight:700;color:#1b64da;">${won(deposit)}</div></div>
-    <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;line-height:1.5;padding:6px 0;"><div>${t(T.qBalance)}</div><div>${won(balance)}</div></div>
-    <div style="background:#f2f4f6;border-radius:14px;padding:16px 18px;margin-top:14px;">
-      <div style="font-size:22px;font-weight:700;line-height:1.5;">${P.bank||P.account ? `${t(P.bank)} ${t(P.account)}` : t(P.label)}</div>
-      ${P.holder&&(P.bank||P.account)?`<div style="font-size:18px;color:#4e5968;line-height:1.5;">${t(T.qHolder)} ${t(P.holder)}</div>`:''}${P.note?`<div style="font-size:18px;color:#4e5968;line-height:1.5;margin-top:4px;">${tl(P.note)}</div>`:''}${P.qr?`<div style="text-align:center;background:#fff;border-radius:12px;padding:18px 12px 14px;margin-top:14px;"><img src="${P.qr}" style="width:280px;"><div style="font-size:18px;font-weight:600;color:#191f28;line-height:1.5;margin-top:8px;">${t(T.qQr)}</div></div>`:''}
+  <div style="padding:4px 24px;">${rows.map(item).join('')}</div>
+  <div style="padding:16px 24px 18px;background:#e8f1fe;">
+    <div style="font-size:21px;font-weight:700;line-height:1.4;margin-bottom:8px;">${t(T.qPay)}</div>
+    <div style="display:flex;">${half(t(T.qDeposit), won(deposit), '#1b64da')}${half(t(T.qBalance), won(balance), '#191f28')}</div>
+    <div style="background:#fff;border:1.5px solid #1b64da;border-radius:12px;padding:12px 14px;margin-top:10px;display:flex;align-items:center;">
+      <div style="flex:1;">
+        <div style="font-size:21px;font-weight:700;line-height:1.4;">${!hasBank ? t(P.label) : P.qr ? `${t(P.bank)}<div style="font-size:19px;white-space:nowrap;">${t(P.account)}</div>` : `${t(P.bank)} ${t(P.account)}`}</div>
+        ${P.holder&&hasBank?`<div style="font-size:17px;color:#4e5968;line-height:1.4;">${t(T.qHolder)} ${t(P.holder)}</div>`:''}
+        ${P.note?`<div style="font-size:17px;color:#4e5968;line-height:1.4;">${tl(P.note)}</div>`:''}
+        ${P.qr?`<div style="font-size:17px;font-weight:600;line-height:1.4;margin-top:6px;">${t(T.qQr)}</div>`:''}
+      </div>
+      ${P.qr?`<img src="${P.qr}" style="width:184px;flex-shrink:0;margin-left:10px;border-radius:8px;">`:''}
     </div>
-    <div style="font-size:18px;color:#4e5968;line-height:1.6;margin-top:14px;">${tl(T.qPayNote)}</div>
+    <div style="font-size:17px;color:#4e5968;line-height:1.4;margin-top:8px;">${one(T.qPayNote)}</div>
   </div>
-  ${gap}
-  <div style="padding:30px 26px 24px;">
-    ${heading(t(T.qInfo))}
-    ${line(t(T.qDate), dateStr)}
+  <div style="padding:10px 24px 12px;">
     ${line(t(T.qAddr), t(custAddr))}
     ${line(t(T.qManager), t(C.shop.holder)+' '+t(C.shop.phone))}
   </div>
-  <div style="background:#f2f4f6;padding:24px 26px 32px;font-size:17px;line-height:1.6;color:#4e5968;">
-    <div style="font-size:18px;font-weight:700;color:#4e5968;margin-bottom:6px;">${t(T.qAs)}</div>
-    ${T.as.map(x=>asRow(t(x.k),t(x.v))).join('')}
-    <div style="margin-top:8px;">${tl(T.qAsNote)}</div>
+  <div style="background:#f2f4f6;padding:12px 24px 18px;font-size:15px;line-height:1.45;color:#4e5968;">
+    <div style="font-size:16px;font-weight:700;color:#191f28;margin-bottom:2px;">${t(T.qAs)}</div>
+    ${T.as.map(x=>`<div style="margin-top:2px;"><span style="font-weight:700;color:#191f28;">${t(x.k)}</span> ${t(x.v)}</div>`).join('')}
+    <div style="margin-top:4px;">${one(T.qAsNote)}</div>
   </div>`;
   document.body.appendChild(div);
 
@@ -1147,12 +1144,17 @@ async function generateQuoteImage(){
       Promise.all([500,600,700,800,400].map(w=>document.fonts.load(`${w} 16px Pretendard`, div.textContent))).catch(()=>{}),
       new Promise(r=>setTimeout(r,3000))
     ]);
-    const canvas = await html2canvas(div, {scale:2.5, useCORS:true, backgroundColor:'#ffffff'});
-    const blob = await new Promise(r=>canvas.toBlob(r,'image/png'));
+    const canvas = await html2canvas(div, {scale:2.25, useCORS:true, backgroundColor:'#ffffff'});
+    // 문자 앱이 사진을 다시 줄여 뭉개지 않도록 300KB 안쪽으로 저장
+    let blob;
+    for(const q of [0.92,0.86,0.8,0.74,0.68]){
+      blob = await new Promise(r=>canvas.toBlob(r,'image/jpeg',q));
+      if(blob.size <= 290*1024) break;
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = '퓨어커튼_견적서_' + now.getFullYear().toString().slice(2) + two(now.getMonth()+1) + two(now.getDate()) + two(now.getHours()) + two(now.getMinutes()) + '.png';
+    a.download = '퓨어커튼_견적서_' + now.getFullYear().toString().slice(2) + two(now.getMonth()+1) + two(now.getDate()) + two(now.getHours()) + two(now.getMinutes()) + '.jpg';
     a.click();
     setTimeout(()=>URL.revokeObjectURL(url), 1000);
     alert('견적서 이미지가 저장되었습니다!\n갤러리에서 확인 후 문자로 전송해 주세요 😊');
@@ -1761,9 +1763,9 @@ function admBasics(){
     textRow('속지 주름','txt.sPleat','setName')+textRow('암막 주름','txt.aPleat','setName')+textRow('나비주름 주름','txt.nPleat','setName')+
     textRow('나비 소폭','txt.nSmall','setName')+textRow('나비 대폭','txt.nLarge','setName'))}
   ${fold('quote','고객 견적서 글자',
-    textRow('제목','txt.qTitle')+textRow('고객명 뒤','txt.qNamed')+textRow('부가세 안내','txt.qVat')+textRow('할인 안내','txt.qDisc')+textRow('위치 없을 때','txt.qEtc')+
+    textRow('제목','txt.qTitle')+textRow('고객명 뒤','txt.qNamed')+textRow('부가세 안내','txt.qVat')+textRow('할인 안내','txt.qDisc')+
     textRow('결제 제목','txt.qPay')+textRow('계약금','txt.qDeposit')+textRow('잔금','txt.qBalance')+textRow('예금주','txt.qHolder')+textRow('QR 안내','txt.qQr')+areaRow('결제 안내문','txt.qPayNote',3)+
-    textRow('계약 제목','txt.qInfo')+textRow('계약일','txt.qDate')+textRow('시공주소','txt.qAddr')+textRow('담당자','txt.qManager')+textRow('AS 제목','txt.qAs')+
+    textRow('계약일','txt.qDate')+textRow('시공주소','txt.qAddr')+textRow('담당자','txt.qManager')+textRow('AS 제목','txt.qAs')+
     C.txt.as.map((x,i)=>`<div class="set-pair as">
       <input type="text" aria-label="AS 구분" placeholder="구분" value="${escA(x.k)}" onchange="setRowField(this,'txt.as',${i},'k')">
       <textarea rows="3" aria-label="AS 내용" placeholder="내용" onchange="setRowField(this,'txt.as',${i},'v')">${escA(x.v)}</textarea>
