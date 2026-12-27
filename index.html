@@ -126,7 +126,7 @@ input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px 
 <body>
 
 <header>
-  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">12월 27일 버전 4</div></div>
+  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">12월 27일 버전 5</div></div>
   <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
 </header>
 
@@ -729,13 +729,7 @@ const DEFAULT = {
     hStep:10, hPrice:3000,
     comboPrice:2000,
     fabrics:[
-      {name:'벨르', price:60000, table:[60000,71500,101000,63500,74500,104500,68000,79000,108500]},
-      {name:'모닝커피', price:58000, table:[58000,69000,96500,61500,72500,100000,66000,77000,104500]},
-      {name:'퓨어순수', price:46000, table:[46000,57000,83500,49500,60500,86500,53500,64500,91000]},
-      {name:'실키크레이프', price:61000, table:[61000,72500,102000,64500,75500,105500,78000,80000,109500]},
-      {name:'프렌치', price:62000, table:[62000,73500,103000,65500,76500,106500,79000,81000,110500]},
-      {name:'60수 라헬', price:47000, table:[47000,58000,84500,50500,61500,87500,54500,65500,92000]},
-      {name:'워싱링크', price:51500, table:[51500,62500,89000,55000,66000,92000,59000,70000,96500]}
+      {name:'벨르', price:60000, table:[60000,71500,101000,63500,74500,104500,68000,79000,108500]}
     ],
     fees:[
       {minW:0,   maxW:160, fee:35000},
@@ -837,6 +831,12 @@ let C;
 // 로만쉐이드 가격표: table[세로 순번*3 + 가로 순번]
 const ROMAN_W = [120,140,170], ROMAN_H = [160,190,230];
 function migrateRomanTables(){
+  if(!C.roman.belleOnly){
+    const unused = ['모닝커피','퓨어순수','실키크레이프','프렌치','60수라헬','워싱링크'];
+    C.roman.fabrics = C.roman.fabrics.filter(f=>!unused.includes(f.name.replace(/\s/g,'')));
+    if(!C.roman.fabrics.length) C.roman.fabrics = deepCopy(DEFAULT.roman.fabrics);
+    C.roman.belleOnly = true;
+  }
   C.roman.fabrics.forEach(f=>{
     if(f.table) return;
     const d = DEFAULT.roman.fabrics.find(x=>x.name.replace(/\s/g,'')===f.name.replace(/\s/g,''));
