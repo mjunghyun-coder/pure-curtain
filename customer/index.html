@@ -214,6 +214,9 @@ header{
 .guide{background:#fff;border:1.5px solid var(--border);border-radius:9px;padding:10px 12px;margin:-4px 0 12px;font-size:13.5px;line-height:1.55;word-break:keep-all;}
 .guide svg{display:block;width:100%;max-width:300px;margin:0 auto 6px;}
 .guide ol{padding-left:19px;}.guide li{margin-bottom:4px;}.guide p{margin-top:7px;padding-top:7px;border-top:1px solid var(--border);color:#5f539c;}
+.size-picks.two{grid-template-columns:1fr 1fr;}
+.hang-note{background:#fff;border:1.5px solid var(--border);border-radius:9px;padding:9px 12px;margin:-4px 0 12px;font-size:13px;line-height:1.55;word-break:keep-all;}
+.hang-note ol{padding-left:18px;margin:2px 0 4px;}
 .size-note{font-size:12px;color:#5f539c;line-height:1.5;margin-top:8px;word-break:keep-all;}
 .size-warn{font-size:12.5px;color:#c0392b;font-weight:600;line-height:1.5;}
 .size-warn:not(:empty){margin-top:8px;}
@@ -477,6 +480,9 @@ const SIZES={
   blind:[['작은 창',90,120],['보통 창',150,150],['큰 창',200,200]],
 };
 const MIN_CM=30;
+// 레일만 설치하고 고객이 커튼을 직접 걸 때, 커튼 한 창당 할인 (원)
+const SELF_HANG_OFF=10000;
+function setHang(room,v){ roomState[room].selfHang=v; renderUI(); calcPreview(); }
 // 사장님 계산기와 같은 기본 크기: [기본 세로 cm, 최소 회배]
 const BLIND_BASE={blind_aluminum:[120,1.5],blind_honeycomb:[130,1.5]};
 // 블라인드는 창보다 크게 제작 (cm): 1개로 달면 가로 +14, 나누면(연창) 한 개마다 +7, 세로 +10
@@ -595,6 +601,9 @@ function renderRoomForm(){
       <div class="size-title">📐 ${activeTab} 창 크기</div>
       ${isBlind?`<div class="size-lbl">블라인드를 몇 개로 다실까요?</div>
       <div class="size-picks">${[[1,'1개로','한 번에 넓게'],[2,'2개로 나누기','따로 올려요'],[3,'3개로 나누기','긴 창에 좋아요']].map(x=>`<button type="button" class="size-pick${panelsOf(st)===x[0]?' active':''}" onclick="setPanels('${activeTab}',${x[0]})"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</div>`:''}
+      ${isBlind?'':`<div class="size-lbl">설치는 어떻게 할까요?</div>
+      <div class="size-picks two">${[[false,'전부 맡기기','레일 설치 + 커튼 걸기'],[true,'커튼은 직접 걸기',`레일만 설치 · ${SELF_HANG_OFF/10000}만원 할인`]].map(x=>`<button type="button" class="size-pick${!!st.selfHang===x[0]?' active':''}" onclick="setHang('${activeTab}',${x[0]})"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</div>
+      ${st.selfHang?`<div class="hang-note"><b>커튼 거는 방법</b><ol><li>커튼 위쪽에 달린 핀을 레일 고리에 한쪽 끝부터 차례로 끼워요.</li><li>다 걸고 나서 주름을 손으로 가지런히 모아주세요.</li></ol>처음에는 주름 모양이 덜 잡혀 보일 수 있어요. 커튼 받는 방법과 배송비는 상담 때 알려드려요.</div>`:''}`}
       <div class="size-lbl">${isBlind?'창 <b>전체</b> 크기를 골라주세요':'치수를 모르시면 골라주세요'}</div>
       <div class="size-picks size-dims">${list.map((x,i)=>`<button type="button" class="size-pick${isBlind?(st.wcm===x[1]&&st.hcm===x[2]?' active':''):(st.wcm===x[1]?' active':'')}" onclick="pickSize('${activeTab}',${i})"><b>${x[0]}</b><span>${isBlind?`${x[1]}×${x[2]}`:`가로 ${x[1]}`}cm</span></button>`).join('')}</div>
       ${guideHtml(isBlind)}
@@ -694,12 +703,13 @@ function toItem(room){
   const st=roomState[room]; if(!st||!st.sel||sizeProblem(st)) return null;
   const blind=isBlindPid(st.sel);
   const pleat=st.sel==='outer'?(st.pleat==='min'?' · 민주름':' · 나비주름'):'';
-  const n=blind?panelsOf(st):1;
+  const n=blind?panelsOf(st):1, self=!blind&&!!st.selfHang;
   const w=blind?madeW(st):st.wcm, h=blind?st.hcm+ADD_H:0;
   return {
     room,pid:st.sel,n,
     name:`${room} · ${getPidName(st.sel)}${pleat}`,
-    size:blind?`창 ${st.wcm}×${st.hcm}cm · 블라인드 ${n>1?`${n}개로 나누기`:'1개로'}`:`가로 ${st.wcm}cm`,
+    size:blind?`창 ${st.wcm}×${st.hcm}cm · 블라인드 ${n>1?`${n}개로 나누기`:'1개로'}`:`가로 ${st.wcm}cm${self?' · 커튼 직접 걸기':''}`,
+    off:self?SELF_HANG_OFF:0,
     made:blind?`${w}×${h}cm${n>1?` ${n}개`:''}`:'',
     api:{pid:st.sel,pleat:st.pleat||'min',wmm:Math.round(w*10),wcm:w,hcm:blind?billedHeight(st.sel,w,h):0}
   };
@@ -709,7 +719,7 @@ async function priceItems(list){
   if(!list.length) return [];
   const data=await calcAPI(list.map(x=>x.api));
   if(!data?.ok||data.results?.length!==list.length) return null;
-  return list.map((x,i)=>({...x,minPrice:x.n*Math.min(data.results[i].min,data.results[i].max),maxPrice:x.n*Math.max(data.results[i].min,data.results[i].max)}));
+  return list.map((x,i)=>({...x,minPrice:x.n*Math.min(data.results[i].min,data.results[i].max)-x.off,maxPrice:x.n*Math.max(data.results[i].min,data.results[i].max)-x.off}));
 }
 // 고르는 즉시 금액에 반영
 async function calcPreview(){
