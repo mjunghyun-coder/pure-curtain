@@ -209,6 +209,11 @@ header{
 .size-pick{padding:10px 3px;border:1.5px solid var(--border);border-radius:9px;background:#fff;color:var(--text);font-family:inherit;cursor:pointer;}
 .size-pick b{display:block;font-size:14px;letter-spacing:-.4px;}.size-pick span{font-size:11.5px;color:#5f539c;}
 .size-pick.active{border-color:var(--p);background:var(--pale);box-shadow:0 0 0 1px var(--p);}
+.guide-btn{width:100%;display:flex;justify-content:space-between;align-items:center;padding:11px 12px;margin-bottom:10px;border:1.5px solid var(--p);border-radius:9px;background:#fff;color:var(--p);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;}
+.guide-btn span{font-size:12.5px;}
+.guide{background:#fff;border:1.5px solid var(--border);border-radius:9px;padding:10px 12px;margin:-4px 0 12px;font-size:13.5px;line-height:1.55;word-break:keep-all;}
+.guide svg{display:block;width:100%;max-width:300px;margin:0 auto 6px;}
+.guide ol{padding-left:19px;}.guide li{margin-bottom:4px;}.guide p{margin-top:7px;padding-top:7px;border-top:1px solid var(--border);color:#5f539c;}
 .size-note{font-size:12px;color:#5f539c;line-height:1.5;margin-top:8px;word-break:keep-all;}
 .size-warn{font-size:12.5px;color:#c0392b;font-weight:600;line-height:1.5;}
 .size-warn:not(:empty){margin-top:8px;}
@@ -592,6 +597,7 @@ function renderRoomForm(){
       <div class="size-picks">${[[1,'1개로','한 번에 넓게'],[2,'2개로 나누기','따로 올려요'],[3,'3개로 나누기','긴 창에 좋아요']].map(x=>`<button type="button" class="size-pick${panelsOf(st)===x[0]?' active':''}" onclick="setPanels('${activeTab}',${x[0]})"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</div>`:''}
       <div class="size-lbl">${isBlind?'창 <b>전체</b> 크기를 골라주세요':'치수를 모르시면 골라주세요'}</div>
       <div class="size-picks size-dims">${list.map((x,i)=>`<button type="button" class="size-pick${isBlind?(st.wcm===x[1]&&st.hcm===x[2]?' active':''):(st.wcm===x[1]?' active':'')}" onclick="pickSize('${activeTab}',${i})"><b>${x[0]}</b><span>${isBlind?`${x[1]}×${x[2]}`:`가로 ${x[1]}`}cm</span></button>`).join('')}</div>
+      ${guideHtml(isBlind)}
       <div class="size-lbl">아시면 ${isBlind?'창 전체 크기를 ':''}직접 적어주세요 (cm)</div>
       <div class="size-row">
         <div class="size-group"><div class="size-lbl">가로${isBlind?` (최대 ${maxW(st)})`:''}</div>
@@ -631,6 +637,33 @@ function setPleat(room,val){
   calcPreview();
 }
 
+// ── 크기 재는 방법 ──
+let guideOpen=false;
+const ARROW='<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#c0392b"/></marker></defs>';
+const GUIDE={
+  blind:{
+    svg:`<svg viewBox="0 0 300 190" role="img" aria-label="창틀 바깥쪽 끝에서 끝까지 가로와 세로를 재는 그림">${ARROW}
+      <rect x="70" y="42" width="190" height="125" rx="3" fill="#cfc6f7"/><rect x="80" y="52" width="82" height="105" fill="#eaf4ff"/><rect x="168" y="52" width="82" height="105" fill="#eaf4ff"/>
+      <g stroke="#c0392b" stroke-width="2.5"><line x1="70" y1="28" x2="260" y2="28" marker-start="url(#ar)" marker-end="url(#ar)"/><line x1="54" y1="42" x2="54" y2="167" marker-start="url(#ar)" marker-end="url(#ar)"/></g>
+      <g fill="#c0392b" font-size="15" font-weight="700" text-anchor="middle"><text x="165" y="18">가로</text><text x="27" y="110">세로</text></g></svg>`,
+    steps:['<b>가로:</b> 창틀 바깥쪽 끝에서 끝까지 재세요.','<b>세로:</b> 창틀 맨 위에서 맨 아래까지 재세요.','창이 여러 짝이어도 <b>전체를 한 번에</b> 재세요. 나누는 건 위에서 고르시면 돼요.','여유 치수는 더하지 마세요. 저희가 더해서 계산해요.']
+  },
+  curtain:{
+    svg:`<svg viewBox="0 0 300 190" role="img" aria-label="커튼을 달 자리의 가로와 천장부터 바닥까지 세로를 재는 그림">${ARROW}
+      <rect x="62" y="36" width="216" height="8" fill="#6c5ce7"/><rect x="112" y="62" width="116" height="80" rx="2" fill="#eaf4ff" stroke="#cfc6f7" stroke-width="7"/>
+      <path d="M66 44h34v124H66zM240 44h34v124h-34z" fill="#cfc6f7"/><path d="M77 44v124M88 44v124M251 44v124M262 44v124" stroke="#a99be8" stroke-width="2"/><line x1="50" y1="170" x2="290" y2="170" stroke="#8478c4" stroke-width="3"/>
+      <line x1="62" y1="26" x2="278" y2="26" stroke="#c0392b" stroke-width="2.5" marker-start="url(#ar)" marker-end="url(#ar)"/><line x1="46" y1="38" x2="46" y2="168" stroke="#c0392b" stroke-width="2.5" marker-start="url(#ar)" marker-end="url(#ar)"/>
+      <g fill="#c0392b" font-size="15" font-weight="700" text-anchor="middle"><text x="170" y="17">가로</text><text x="22" y="108">세로</text></g></svg>`,
+    steps:['<b>가로:</b> 창문이 아니라 <b>커튼을 달 자리</b> 전체를 재세요. 커튼박스가 있으면 박스 안쪽 끝에서 끝까지예요.','<b>세로:</b> 천장에서 바닥까지예요. 260cm보다 높을 때만 문의해 주세요.']
+  }
+};
+function toggleGuide(){ guideOpen=!guideOpen; renderUI(); }
+function guideHtml(isBlind){
+  const g=isBlind?GUIDE.blind:GUIDE.curtain;
+  return `<button type="button" class="guide-btn" aria-expanded="${guideOpen}" onclick="toggleGuide()">📏 크기 재는 방법 <span>${guideOpen?'닫기 ▲':'보기 ▼'}</span></button>
+    ${guideOpen?`<div class="guide">${g.svg}<ol>${g.steps.map(x=>`<li>${x}</li>`).join('')}</ol>
+      <p>줄자가 없으면 A4 용지로 대략 재보세요. 긴 쪽이 약 30cm예요. 정확한 크기는 방문해서 다시 재드리니 <b>대략 적으셔도 괜찮아요.</b></p></div>`:''}`;
+}
 function sizeProblem(st){
   const blind=isBlindPid(st.sel);
   if(!st.wcm||(blind&&!st.hcm)) return '창 크기를 고르거나 적어주세요.';
