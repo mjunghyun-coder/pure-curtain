@@ -207,8 +207,9 @@ header{
 .pleat-opt small{display:block;font-size:11.5px;font-weight:400;color:#5f539c;}
 .size-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:5px 0 12px;}
 .size-pick{padding:10px 3px;border:1.5px solid var(--border);border-radius:9px;background:#fff;color:var(--text);font-family:inherit;cursor:pointer;}
-.size-pick b{display:block;font-size:14px;}.size-pick span{font-size:11.5px;color:#5f539c;}
+.size-pick b{display:block;font-size:14px;letter-spacing:-.4px;}.size-pick span{font-size:11.5px;color:#5f539c;}
 .size-pick.active{border-color:var(--p);background:var(--pale);box-shadow:0 0 0 1px var(--p);}
+.size-note{font-size:12px;color:#5f539c;line-height:1.5;margin-top:8px;word-break:keep-all;}
 .size-warn{font-size:12.5px;color:#c0392b;font-weight:600;line-height:1.5;}
 .size-warn:not(:empty){margin-top:8px;}
 
@@ -473,6 +474,13 @@ const SIZES={
 const MIN_CM=30;
 // 사장님 계산기와 같은 기본 크기: [기본 세로 cm, 최소 회배]
 const BLIND_BASE={blind_aluminum:[120,1.5],blind_honeycomb:[130,1.5]};
+// 블라인드는 창보다 크게 제작 (cm): 1개로 달면 가로 +14, 나누면(연창) 한 개마다 +7, 세로 +10
+const ADD_W_ONE=14, ADD_W_JOINED=7, ADD_H=10, MAX_BLIND_W=250;
+function panelsOf(st){ return st.panels||1; }
+function addW(st){ return panelsOf(st)>1?ADD_W_JOINED:ADD_W_ONE; }
+function maxW(st){ return (MAX_BLIND_W-addW(st))*panelsOf(st); }   // 창 전체 가로 한도
+function madeW(st){ return Math.ceil(st.wcm/panelsOf(st)*10)/10+addW(st); }
+function setPanels(room,n){ roomState[room].panels=n; renderUI(); showWarn(roomState[room]); calcPreview(); }
 function billedHeight(pid,w,h){
   const b=BLIND_BASE[pid]; if(!b) return h;
   return Math.max(h,b[0],Math.round(b[1]*10000/w*100)/100);
@@ -580,17 +588,19 @@ function renderRoomForm(){
     const list=isBlind?SIZES.blind:SIZES.curtain;
     html+=`<div class="size-box" style="margin-top:10px;">
       <div class="size-title">📐 ${activeTab} 창 크기</div>
-      <div class="size-lbl">치수를 모르시면 골라주세요</div>
-      <div class="size-picks">${list.map((x,i)=>`<button type="button" class="size-pick${isBlind?(st.wcm===x[1]&&st.hcm===x[2]?' active':''):(st.wcm===x[1]?' active':'')}" onclick="pickSize('${activeTab}',${i})"><b>${x[0]}</b><span>${isBlind?`${x[1]}×${x[2]}`:`가로 ${x[1]}`}cm</span></button>`).join('')}</div>
-      <div class="size-lbl">아시면 직접 적어주세요 (cm)</div>
+      ${isBlind?`<div class="size-lbl">블라인드를 몇 개로 다실까요?</div>
+      <div class="size-picks">${[[1,'1개로','한 번에 넓게'],[2,'2개로 나누기','따로 올려요'],[3,'3개로 나누기','긴 창에 좋아요']].map(x=>`<button type="button" class="size-pick${panelsOf(st)===x[0]?' active':''}" onclick="setPanels('${activeTab}',${x[0]})"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</div>`:''}
+      <div class="size-lbl">${isBlind?'창 <b>전체</b> 크기를 골라주세요':'치수를 모르시면 골라주세요'}</div>
+      <div class="size-picks size-dims">${list.map((x,i)=>`<button type="button" class="size-pick${isBlind?(st.wcm===x[1]&&st.hcm===x[2]?' active':''):(st.wcm===x[1]?' active':'')}" onclick="pickSize('${activeTab}',${i})"><b>${x[0]}</b><span>${isBlind?`${x[1]}×${x[2]}`:`가로 ${x[1]}`}cm</span></button>`).join('')}</div>
+      <div class="size-lbl">아시면 ${isBlind?'창 전체 크기를 ':''}직접 적어주세요 (cm)</div>
       <div class="size-row">
-        <div class="size-group"><div class="size-lbl">가로${isBlind?' (최대 250)':''}</div>
-        <input type="number" inputmode="decimal" class="size-inp" id="inp-wcm" placeholder="예: ${isBlind?120:250}" value="${st.wcm||''}" oninput="onSize('${activeTab}')"></div>`;
+        <div class="size-group"><div class="size-lbl">가로${isBlind?` (최대 ${maxW(st)})`:''}</div>
+        <input type="number" inputmode="decimal" class="size-inp" id="inp-wcm" placeholder="예: ${isBlind?150:250}" value="${st.wcm||''}" oninput="onSize('${activeTab}')"></div>`;
     html+=isBlind
       ?`<div class="size-group"><div class="size-lbl">세로</div>
         <input type="number" inputmode="decimal" class="size-inp" id="inp-hcm" placeholder="예: 150" value="${st.hcm||''}" oninput="onSize('${activeTab}')"></div>`
       :`<div class="size-group"><div class="size-lbl">세로</div><div style="font-size:12px;color:#5f539c;padding-top:4px;line-height:1.6;">안 적으셔도 돼요<br>(260cm 이상은 문의)</div></div>`;
-    html+=`</div><div class="size-warn" id="size-warn"></div></div>
+    html+=`</div>${isBlind?`<div class="size-note">창 크기 그대로 적어주세요. 창을 넉넉히 덮도록 블라인드${panelsOf(st)>1?' 한 개마다':'는'} 가로 +${addW(st)}cm, 세로 +${ADD_H}cm 더 크게 계산해 드려요.</div>`:''}<div class="size-warn" id="size-warn"></div></div>
     <button class="add-quote-btn" onclick="addQuote('${activeTab}')">+ 담고 다른 창 더 고르기</button>`;
   }
   document.getElementById('prod-list').innerHTML=html;
@@ -608,7 +618,7 @@ function selectProd(e, room, pid){
   const st=roomState[room];
   const wasBlind=st.sel&&isBlindPid(st.sel);
   st.sel = st.sel===pid ? null : pid;
-  if(!st.sel||wasBlind!==isBlindPid(st.sel)) st.wcm=st.hcm=0;   // 커튼과 블라인드는 크기 기준이 달라 새로 고름
+  if(!st.sel||wasBlind!==isBlindPid(st.sel)){ st.wcm=st.hcm=0; st.panels=1; }   // 커튼과 블라인드는 크기 기준이 달라 새로 고름
   st.openCat = null; // 선택 후 닫기
   renderUI();
   calcPreview(); // 선택만 해도 실시간 반영
@@ -625,7 +635,8 @@ function sizeProblem(st){
   const blind=isBlindPid(st.sel);
   if(!st.wcm||(blind&&!st.hcm)) return '창 크기를 고르거나 적어주세요.';
   if(st.wcm<MIN_CM||(blind&&st.hcm<MIN_CM)) return 'cm로 적어주세요. 예: 2m 50cm는 250';
-  if(blind&&st.wcm>250) return '블라인드 가로는 250cm까지 볼 수 있어요. 더 큰 창은 전화로 문의해 주세요.';
+  if(blind&&st.wcm>maxW(st)) return panelsOf(st)<3?`${panelsOf(st)}개로는 창 가로 ${maxW(st)}cm까지 가능해요. 더 큰 창은 ${panelsOf(st)+1}개로 나눠보세요.`:`창 가로 ${maxW(st)}cm까지 볼 수 있어요. 더 큰 창은 전화로 문의해 주세요.`;
+  if(blind&&st.wcm/panelsOf(st)<MIN_CM) return '나누면 한 개가 너무 좁아요. 개수를 줄여주세요.';
   if(st.wcm>1200||st.hcm>600) return '숫자가 너무 커요. cm로 적으셨는지 확인해 주세요.';
   return '';
 }
@@ -642,7 +653,7 @@ function onSize(room){
   const st=roomState[room]; if(!st) return;
   st.wcm=parseFloat(document.getElementById('inp-wcm')?.value)||0;
   st.hcm=parseFloat(document.getElementById('inp-hcm')?.value)||0;
-  document.querySelectorAll('.size-pick').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.size-dims .size-pick').forEach(b=>b.classList.remove('active'));
   showWarn(st);
   calcPreview();
 }
@@ -650,11 +661,14 @@ function toItem(room){
   const st=roomState[room]; if(!st||!st.sel||sizeProblem(st)) return null;
   const blind=isBlindPid(st.sel);
   const pleat=st.sel==='outer'?(st.pleat==='min'?' · 민주름':' · 나비주름'):'';
+  const n=blind?panelsOf(st):1;
+  const w=blind?madeW(st):st.wcm, h=blind?st.hcm+ADD_H:0;
   return {
-    room,pid:st.sel,
+    room,pid:st.sel,n,
     name:`${room} · ${getPidName(st.sel)}${pleat}`,
-    size:blind?`${st.wcm}×${st.hcm}cm`:`가로 ${st.wcm}cm`,
-    api:{pid:st.sel,pleat:st.pleat||'min',wmm:Math.round(st.wcm*10),wcm:st.wcm,hcm:blind?billedHeight(st.sel,st.wcm,st.hcm):0}
+    size:blind?`창 ${st.wcm}×${st.hcm}cm · 블라인드 ${n>1?`${n}개로 나누기`:'1개로'}`:`가로 ${st.wcm}cm`,
+    made:blind?`${w}×${h}cm${n>1?` ${n}개`:''}`:'',
+    api:{pid:st.sel,pleat:st.pleat||'min',wmm:Math.round(w*10),wcm:w,hcm:blind?billedHeight(st.sel,w,h):0}
   };
 }
 // 서버가 최소/최대를 거꾸로 줄 때가 있어 작은 값부터 정리
@@ -662,7 +676,7 @@ async function priceItems(list){
   if(!list.length) return [];
   const data=await calcAPI(list.map(x=>x.api));
   if(!data?.ok||data.results?.length!==list.length) return null;
-  return list.map((x,i)=>({...x,minPrice:Math.min(data.results[i].min,data.results[i].max),maxPrice:Math.max(data.results[i].min,data.results[i].max)}));
+  return list.map((x,i)=>({...x,minPrice:x.n*Math.min(data.results[i].min,data.results[i].max),maxPrice:x.n*Math.max(data.results[i].min,data.results[i].max)}));
 }
 // 고르는 즉시 금액에 반영
 async function calcPreview(){
@@ -795,7 +809,7 @@ function submitRequest(){
   const addr=document.getElementById('m-addr').value.trim();
   const msg=document.getElementById('m-msg').value.trim();
   if(!phone){alert('연락처는 필수입니다 😊');return;}
-  const items=allItems().map(q=>`${q.name}(${q.size}): ${q.minPrice===q.maxPrice?won(q.minPrice):won(q.minPrice)+'~'+won(q.maxPrice)}`).join('\n');
+  const items=allItems().map(q=>`${q.name}(${q.size}${q.made?` → 제작 ${q.made}`:''}): ${q.minPrice===q.maxPrice?won(q.minPrice):won(q.minPrice)+'~'+won(q.maxPrice)}`).join('\n');
   const total=allItems().reduce((s,q)=>s+Math.round((q.minPrice+q.maxPrice)/2),0);
   const smsBody=`[퓨어커튼 방문견적 신청]\n연락처: ${phone}\n주소: ${addr||'미입력'}\n\n견적:\n${items||'미입력'}\n예상합계: ${won(total)}\n\n문의: ${msg||'없음'}`;
   closeModal();
