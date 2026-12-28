@@ -605,7 +605,7 @@ function renderRoomForm(){
     html+=isBlind
       ?`<div class="size-group"><div class="size-lbl">세로</div>
         <input type="number" inputmode="decimal" class="size-inp" id="inp-hcm" placeholder="예: 150" value="${st.hcm||''}" oninput="onSize('${activeTab}')"></div>`
-      :`<div class="size-group"><div class="size-lbl">세로</div><div style="font-size:12px;color:#5f539c;padding-top:4px;line-height:1.6;">안 적으셔도 돼요<br>(260cm 이상은 문의)</div></div>`;
+      :`<div class="size-group"><div class="size-lbl">세로</div><div style="font-size:12px;color:#5f539c;padding-top:4px;line-height:1.6;">안 적으셔도 돼요<br>(250cm 이상은 문의)</div></div>`;
     html+=`</div>${isBlind?`<div class="size-note">창 크기 그대로 적어주세요. 창을 넉넉히 덮도록 블라인드${panelsOf(st)>1?' 한 개마다':'는'} 가로 +${addW(st)}cm, 세로 +${ADD_H}cm 더 크게 계산해 드려요.</div>`:''}<div class="size-warn" id="size-warn"></div></div>
     <button class="add-quote-btn" onclick="addQuote('${activeTab}')">+ 담고 다른 창 더 고르기</button>`;
   }
@@ -654,7 +654,7 @@ const GUIDE={
       <path d="M66 44h34v124H66zM240 44h34v124h-34z" fill="#cfc6f7"/><path d="M77 44v124M88 44v124M251 44v124M262 44v124" stroke="#a99be8" stroke-width="2"/><line x1="50" y1="170" x2="290" y2="170" stroke="#8478c4" stroke-width="3"/>
       <line x1="62" y1="26" x2="278" y2="26" stroke="#c0392b" stroke-width="2.5" marker-start="url(#ar)" marker-end="url(#ar)"/><line x1="46" y1="38" x2="46" y2="168" stroke="#c0392b" stroke-width="2.5" marker-start="url(#ar)" marker-end="url(#ar)"/>
       <g fill="#c0392b" font-size="15" font-weight="700" text-anchor="middle"><text x="170" y="17">가로</text><text x="22" y="108">세로</text></g></svg>`,
-    steps:['<b>가로:</b> 창문이 아니라 <b>커튼을 달 자리</b> 전체를 재세요. 커튼박스가 있으면 박스 안쪽 끝에서 끝까지예요.','<b>세로:</b> 천장에서 바닥까지예요. 260cm보다 높을 때만 문의해 주세요.']
+    steps:['<b>가로:</b> 창문이 아니라 <b>커튼을 달 자리</b> 전체를 재세요. 커튼박스가 있으면 박스 안쪽 끝에서 끝까지예요.','<b>세로:</b> 천장에서 바닥까지예요. <b>250cm 이상이면 문의</b>해 주세요.']
   }
 };
 function toggleGuide(){ guideOpen=!guideOpen; renderUI(); }
