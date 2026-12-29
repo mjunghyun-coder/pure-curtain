@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>커튼 견적 계산기</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Malgun Gothic',sans-serif;background:#eef1f5;color:#333;min-height:100vh}
+header{background:#1e3a5f;color:#fff;padding:15px 24px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25);position:relative;z-index:10}
+header h1{font-size:19px;letter-spacing:-0.3px}
+.admin-btn{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);padding:7px 15px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.admin-btn:hover{background:rgba(255,255,255,.25)}
+.tabs{background:#fff;display:flex;overflow-x:auto;border-bottom:2px solid #dde3ec;padding:0 12px}
+.tab{padding:13px 18px;cursor:pointer;font-size:13.5px;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px;color:#666;font-family:inherit;background:none;border-top:none;border-left:none;border-right:none;transition:color .2s}
+.tab.active{border-bottom-color:#1e3a5f;color:#1e3a5f;font-weight:700}
+.tab:hover:not(.active){background:#f5f7fa;color:#333}
+.main{display:flex;gap:16px;padding:16px;max-width:1380px;margin:0 auto}
+.calc-area{flex:1;min-width:0}
+.sidebar{width:320px;flex-shrink:0}
+.card{background:#fff;border-radius:10px;padding:20px;box-shadow:0 1px 6px rgba(0,0,0,.09);margin-bottom:14px}
+.card-title{font-size:15px;color:#1e3a5f;font-weight:700;margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid #eaf0f9}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.form-row{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.form-group{flex:1;min-width:120px;margin-bottom:0}
+.form-group.full{flex:100%}
+label{display:block;font-size:12px;color:#555;margin-bottom:4px;font-weight:600}
+input[type=number],input[type=text],select{width:100%;padding:8px 11px;border:1.5px solid #d8dde5;border-radius:6px;font-size:13.5px;font-family:inherit;transition:border-color .2s}
+input:focus,select:focus{outline:none;border-color:#1e3a5f;box-shadow:0 0 0 3px rgba(30,58,95,.1)}
+.result-box{background:#f4f7fb;border-radius:8px;padding:14px 16px;margin-top:14px;border:1px solid #dde5f0}
+.result-row{display:flex;justify-content:space-between;padding:5px 0;font-size:13.5px;color:#444}
+.result-row.total{border-top:2px solid #1e3a5f;margin-top:8px;padding-top:10px;font-weight:700;font-size:16px;color:#1e3a5f}
+.btn{padding:9px 18px;border:none;border-radius:6px;cursor:pointer;font-size:13.5px;font-family:inherit;font-weight:600;transition:background .2s}
+.btn-primary{background:#1e3a5f;color:#fff}
+.btn-primary:hover{background:#162d4a}
+.btn-add{background:#1a7a4a;color:#fff;width:100%;margin-top:13px;padding:11px}
+.btn-add:hover{background:#15603b}
+.btn-danger{background:#c0392b;color:#fff;font-size:12px;padding:5px 11px;border-radius:5px}
+.btn-danger:hover{background:#a93226}
+.btn-secondary{background:#5a6475;color:#fff}
+.btn-secondary:hover{background:#444d5c}
+.opts-title{font-size:12.5px;font-weight:700;color:#444;margin:14px 0 8px}
+.opt-item{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#f8f9fc;border-radius:6px;margin-bottom:5px;border:1px solid #eaecf2}
+.opt-item input[type=checkbox]{width:15px;height:15px;cursor:pointer;flex-shrink:0}
+.opt-item label{margin:0;font-size:13px;font-weight:400;cursor:pointer;flex:1}
+.opt-qty{width:65px!important;padding:5px 7px!important;font-size:12.5px!important}
+.quote-item{background:#f4f7fb;border-radius:8px;padding:11px 13px;margin-bottom:7px;border-left:4px solid #1e3a5f}
+.qi-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.qi-name{font-weight:700;font-size:13.5px;color:#1e3a5f;flex:1}
+.qi-price{font-weight:700;font-size:14px;color:#1a7a4a;white-space:nowrap}
+.qi-detail{font-size:11.5px;color:#777}
+.grand-total{background:#1e3a5f;color:#fff;border-radius:8px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;margin-top:10px}
+.empty-msg{text-align:center;color:#aaa;padding:24px;font-size:13px}
+.print-area{display:flex;gap:8px;margin-top:10px}
+/* Admin */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900}
+.overlay.open{display:block}
+.admin-panel{position:fixed;top:0;right:-480px;width:460px;height:100vh;background:#fff;box-shadow:-4px 0 20px rgba(0,0,0,.18);z-index:1000;transition:right .3s;overflow-y:auto}
+.admin-panel.open{right:0}
+@media(max-width:480px){
+  .admin-panel{width:100vw;right:-100vw}
+  .admin-panel.open{right:0}
+  .pi{flex-wrap:wrap}
+  .pi input[type=number]{width:90px}
+  .add-row{flex-wrap:wrap}
+  .add-row input{min-width:0}
+}
+.admin-hdr{background:#1e3a5f;color:#fff;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2}
+.admin-hdr h2{font-size:15px}
+.close-btn{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;line-height:1}
+.adm-sec{padding:15px 18px;border-bottom:1px solid #eee}
+.adm-sec h3{font-size:13px;font-weight:700;color:#1e3a5f;margin-bottom:10px;padding:5px 8px;background:#eaf0f9;border-radius:4px}
+.adm-sec h4{font-size:12px;font-weight:700;color:#555;margin:10px 0 6px}
+.pi{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.pi input[type=text]{flex:1}
+.pi input[type=number]{width:110px}
+.pi .unit{font-size:11px;color:#888;white-space:nowrap}
+.add-row{display:flex;gap:7px;margin-top:8px}
+.add-row input{flex:1}
+.contract-box{background:#f4f7fb;border-radius:8px;padding:14px 16px;margin-top:12px;border:1px solid #dde5f0}
+.contract-row{display:flex;justify-content:space-between;padding:5px 0;font-size:13.5px;color:#444;border-bottom:1px solid #e8edf5}
+.contract-row:last-child{border-bottom:none}
+.contract-row.highlight{font-weight:700;color:#1e3a5f;font-size:14px}
+.contract-row.deposit{color:#1a7a4a;font-weight:700}
+.contract-row.balance{color:#c0392b;font-weight:700}
+.bank-info{background:#1e3a5f;color:#fff;border-radius:8px;padding:10px 14px;margin-top:10px;font-size:13px;text-align:center;line-height:1.7}
+.sub-tab{padding:6px 16px;border:1.5px solid #c8d8ea;border-radius:20px;background:#f4f7fb;font-size:13px;font-weight:600;color:#5a7a9a;cursor:pointer;transition:all .15s;}
+.sub-tab.active{background:#1e3a5f;color:#fff;border-color:#1e3a5f;}
+.customer-inputs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.customer-inputs .form-group{flex:1;min-width:120px}
+@media print{
+  header,.tabs,.calc-area,.admin-panel,.overlay,.admin-btn,.print-area{display:none!important}
+  .sidebar{width:100%!important}
+  .main{padding:0}
+  body{background:#fff}
+  .card{box-shadow:none;border:1px solid #ddd}
+  .no-print{display:none!important}
+}
+@media(max-width:800px){.main{flex-direction:column}.sidebar{width:100%}}
+.adj-bar{background:#f4f7fb;border:1px solid #dde5f0;border-radius:7px;padding:10px;margin-bottom:10px}
+.adj-bar label{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;cursor:pointer}
+.adj-bar input[type=checkbox],.adj-check{width:18px;height:18px;flex-shrink:0;cursor:pointer}
+.adj-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.adj-btns .btn{padding:9px 2px;font-size:13px}
+.adj-btns .btn:disabled{opacity:.4;cursor:default}
+.adj-undo{width:100%;margin-top:6px;padding:8px;font-size:12.5px}
+@media(max-width:480px){
+  .pi.fab{flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #eee;margin-bottom:10px}
+  .pi.fab input[type=text]{order:-1;flex:1 1 calc(100% - 30px)}
+  .pi.fab .adj-check{order:-2}
+  .pi.fab input[type=number]{flex:1;min-width:0}
+  .pi.fab .btn-secondary{padding:7px 11px!important}
+}
+#addr-layer{display:none;position:fixed;inset:0;background:#fff;z-index:1100;flex-direction:column}
+#addr-layer.open{display:flex}
+#addr-frame{flex:1;min-height:0}
+#addr-frame iframe{width:100%;height:100%;border:0}
+.rm-grid{flex:1 1 100%;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:5px;align-items:center;font-size:12px;color:#555;text-align:center}
+.pi .rm-grid input[type=number]{width:100%;min-width:0;padding:8px 4px;text-align:center}
+.pi.fab:has(.rm-grid){flex-wrap:wrap}
+.memo-field{margin-top:12px}
+.memo-field label{display:block;font-size:12px;font-weight:600;color:#555;margin-bottom:4px}
+.memo-field input,.qi-memo{width:100%;padding:9px 11px;border:1.5px solid #d8dde5;border-radius:7px;font-size:16px;background:#fff;color:#222}
+.qi-memo{margin-top:8px}
+@media print{.qi-memo{border:0;padding:0}.qi-memo:placeholder-shown{display:none}}
+.fold{border:1.5px solid #d8dde5;border-radius:8px;margin:8px 0;background:#fff}
+.fold summary{padding:11px 13px;font-size:14px;font-weight:700;color:#1e3a5f;cursor:pointer}
+.fold[open]{padding:0 12px 12px}.fold[open] summary{margin:0 -12px 6px}
+.fold h4{margin:12px 0 4px}
+.set-row{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;color:#333}
+.set-row span{flex:1;min-width:0}.set-row em{font-style:normal;color:#777;width:52px;font-size:12px}
+.set-row input,.set-row textarea,.set-pair input,.set-pair textarea,.set-pair select{padding:8px 9px;border:1.5px solid #d8dde5;border-radius:6px;font-size:14px;font-family:inherit;background:#fff;min-width:0}
+.set-row input{width:96px}.set-row.wide input{width:58%}
+.set-row.area{display:block}.set-row.area span{display:block;margin-bottom:4px;line-height:1.5}.set-row.area textarea{width:100%;line-height:1.5}
+.set-pair{display:grid;grid-template-columns:1fr auto;gap:6px;padding:7px 0;border-bottom:1px solid #eef1f5}
+.set-pair input:first-child,.set-pair:not(.ex) textarea{grid-column:1}
+.set-pair.ex{grid-template-columns:1fr 1fr auto}.set-pair.ex input:first-child{grid-column:1/-1}
+.drag-h{flex-shrink:0;width:44px;height:38px;border:1.5px solid #c5cfdc;border-radius:6px;background:#eef3f9;color:#1e3a5f;font-size:22px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dragging{opacity:.4}
+.drop-before{box-shadow:0 -4px 0 #1b64da}.drop-after{box-shadow:0 4px 0 #1b64da}
+.drag-tip{position:fixed;left:50%;transform:translateX(-50%);z-index:9999;background:#1b64da;color:#fff;font-size:14px;font-weight:700;padding:8px 14px;border-radius:18px;pointer-events:none;white-space:nowrap}
+.adj-btns.two{grid-template-columns:1fr 1fr;margin-top:6px}
+.adj-hint{font-size:12px;color:#666;margin-top:8px;line-height:1.5}
+.pay-title{font-size:13px;font-weight:700;color:#333;margin:12px 0 6px}
+.pay-pick{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+.pay-pick button{flex:1 1 30%;padding:11px 8px;border:1.5px solid #c5cfdc;border-radius:8px;background:#fff;color:#333;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
+.pay-pick button[aria-pressed=true]{border-color:#1b64da;background:#e8f1fe;color:#1b64da}
+.acct{border:1.5px solid #d8dde5;border-radius:8px;padding:8px 12px 12px;margin:8px 0}
+.qr-up{display:inline-block;cursor:pointer}.qr-up input{position:absolute;width:1px;height:1px;opacity:0}
+.qpages{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.qpages-in{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:420px;max-height:92vh;overflow:auto}
+.qpages h3{font-size:19px;margin:0 0 4px}.qpages p{font-size:14px;color:#444;margin:0 0 12px}
+.qpages-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.qpages-list img{width:100%;height:220px;object-fit:contain;background:#f2f4f6;border:1px solid #d8dde5;border-radius:6px;display:block;margin-bottom:6px}
+.qpages .btn{width:100%;padding:12px 6px;font-size:15px;margin:0}.qpages-x{margin-top:8px!important}
+.qi-hang{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:38px;font-size:14px;font-weight:600;color:#222}
+.qi-hang label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.qi-hang input[type=checkbox],.set-row input.set-check{width:21px;height:21px;flex:none}
+.qi-hang input[type=number]{width:92px;padding:7px 8px;border:1.5px solid #d8dde5;border-radius:7px;font-size:16px;text-align:right;margin-right:5px}
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css" media="print" onload="this.media='all'">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div><h1 id="shop-name-header">커튼 견적 계산기</h1><div style="font-size:12px;margin-top:3px;color:#d3deeb;">버전 20</div></div>
+  <button class="admin-btn" onclick="openAdmin()">⚙ 관리자 설정</button>
+</header>
+
+<div class="tabs" id="tabs-container"></div>
+
+<div class="main">
+  <div class="calc-area">
+
+    <!-- 속지커튼 -->
+    <div class="tab-content active card" id="tab-sokji">
+      <div class="card-title">속지커튼 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>가로 (mm)</label>
+          <input type="number" id="s-width" placeholder="예: 2388" oninput="calcSokji()">
+        </div>
+        <div class="form-group">
+          <label>세로 기장 (cm)</label>
+          <input type="number" id="s-height" placeholder="예: 230" oninput="calcSokji()">
+        </div>
+        <div class="form-group">
+          <label>원단 선택</label>
+          <select id="s-fabric" onchange="calcSokji()"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>설치 위치</label>
+          <select id="s-location"></select>
+        </div>
+      </div>
+      <div class="opts-title">옵션 선택</div>
+      <input type="hidden" id="s-pleat" value="나비주름">
+      <div class="form-row">
+        <div class="form-group">
+          <label>주름 방식</label>
+          <div style="padding:8px 11px;border:1.5px solid #d8dde5;border-radius:6px;font-size:13.5px;background:#f5f7fa;color:#555;" id="s-pleat-text"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>형상기억+형상핀 (고정)</label>
+          <select id="s-opt-hyung"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>개폐 방식</label>
+          <select id="s-open"></select>
+        </div>
+      </div>
+      <div class="opt-item"><input type="checkbox" id="s-opt-visit" onchange="calcSokji()"><label for="s-opt-visit" class="visit-label"></label></div>
+      <div class="result-box" id="s-result" style="display:none">
+        <div class="result-row"><span>야드수</span><span id="s-yards"></span></div>
+        <div class="result-row" id="s-height-surcharge-row" style="display:none"><span>기장추가</span><span id="s-height-surcharge"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="s-total"></span></div>
+      </div>
+      <div class="memo-field">
+        <label for="sokji-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="sokji-memo" placeholder="예: 아이보리" autocomplete="off">
+      </div>
+      <button class="btn btn-add" onclick="addQuote('sokji')">+ 견적에 추가</button>
+    </div>
+
+    <!-- 겉지커튼 (암막 + 나비주름) -->
+    <div class="tab-content card" id="tab-ammak">
+      <div style="display:flex;gap:6px;margin-bottom:14px;">
+        <button id="sub-btn-ammak" class="sub-tab active" onclick="switchSub('ammak')">암막커튼</button>
+        <button id="sub-btn-nabi" class="sub-tab" onclick="switchSub('nabi')">나비주름</button>
+      </div>
+      <div id="sub-ammak">
+      <div class="card-title">암막커튼 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>가로 (mm)</label>
+          <input type="number" id="a-width" placeholder="예: 4500" oninput="calcAmmak()">
+        </div>
+        <div class="form-group">
+          <label>세로 기장 (cm)</label>
+          <input type="number" id="a-height" placeholder="예: 230" oninput="calcAmmak()">
+        </div>
+        <div class="form-group">
+          <label>원단 선택</label>
+          <select id="a-fabric" onchange="calcAmmak()"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>설치 위치</label>
+          <select id="a-location"></select>
+        </div>
+      </div>
+      <div class="opts-title">옵션 선택</div>
+      <input type="hidden" id="a-pleat" value="민주름">
+      <div class="form-row">
+        <div class="form-group">
+          <label>주름 방식</label>
+          <div style="padding:8px 11px;border:1.5px solid #d8dde5;border-radius:6px;font-size:13.5px;background:#f5f7fa;color:#555;" id="a-pleat-text"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>형상기억+형상핀 (고정)</label>
+          <select id="a-opt-hyung"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>개폐 방식</label>
+          <select id="a-open"></select>
+        </div>
+      </div>
+      <div class="opt-item"><input type="checkbox" id="a-opt-visit" onchange="calcAmmak()"><label for="a-opt-visit" class="visit-label"></label></div>
+      <div class="result-box" id="a-result" style="display:none">
+        <div class="result-row"><span>폭수</span><span id="a-panels"></span></div>
+        <div class="result-row" id="a-height-surcharge-row" style="display:none"><span>기장추가</span><span id="a-height-surcharge"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="a-total"></span></div>
+      </div>
+      <div class="memo-field">
+        <label for="ammak-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="ammak-memo" placeholder="예: 아이보리" autocomplete="off">
+      </div>
+      <button class="btn btn-add" onclick="addQuote('ammak')">+ 견적에 추가</button>
+      </div>
+      <div id="sub-nabi" style="display:none">
+      <div class="card-title">나비주름 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>종류</label>
+          <select id="n-type" onchange="calcNabi()"></select>
+        </div>
+        <div class="form-group">
+          <label>가로 (mm)</label>
+          <input type="number" id="n-width" placeholder="예: 3000" oninput="calcNabi()">
+        </div>
+        <div class="form-group">
+          <label>세로 기장 (cm)</label>
+          <input type="number" id="n-height" placeholder="예: 230" oninput="calcNabi()">
+        </div>
+        <div class="form-group">
+          <label>원단 선택</label>
+          <select id="n-fabric" onchange="calcNabi()"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>설치 위치</label>
+          <select id="n-location"></select>
+        </div>
+      </div>
+      <div class="opts-title">옵션 선택</div>
+      <input type="hidden" id="n-pleat" value="나비주름">
+      <div class="form-row">
+        <div class="form-group">
+          <label>주름 방식</label>
+          <div style="padding:8px 11px;border:1.5px solid #d8dde5;border-radius:6px;font-size:13.5px;background:#f5f7fa;color:#555;" id="n-pleat-text"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>형상기억+형상핀 (고정)</label>
+          <select id="n-opt-hyung"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>개폐 방식</label>
+          <select id="n-open"></select>
+        </div>
+      </div>
+      <div class="opt-item"><input type="checkbox" id="n-opt-visit" onchange="calcNabi()"><label for="n-opt-visit" class="visit-label"></label></div>
+      <div class="result-box" id="n-result" style="display:none">
+        <div class="result-row"><span>종류</span><span id="n-type-r"></span></div>
+        <div class="result-row"><span>폭수</span><span id="n-panels"></span></div>
+        <div class="result-row" id="n-height-surcharge-row" style="display:none"><span>기장추가</span><span id="n-height-surcharge"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="n-total"></span></div>
+      </div>
+      <div class="memo-field">
+        <label for="nabi-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="nabi-memo" placeholder="예: 아이보리" autocomplete="off">
+      </div>
+      <button class="btn btn-add" onclick="addQuote('nabi')">+ 견적에 추가</button>
+      </div>
+    </div>
+
+    <!-- 로만쉐이드 -->
+    <div class="tab-content card" id="tab-roman">
+      <div class="card-title">로만쉐이드 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>원단 선택</label>
+          <select id="rm-fabric" onchange="calcRoman()"></select>
+        </div>
+        <div class="form-group">
+          <label>설치 위치</label>
+          <select id="rm-location"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>가로 (cm)</label>
+          <input type="number" id="rm-width" placeholder="예: 140" oninput="calcRoman()">
+        </div>
+        <div class="form-group">
+          <label>세로 (cm)</label>
+          <input type="number" id="rm-height" placeholder="예: 160" oninput="calcRoman()">
+          <div style="font-size:11px;color:#aaa;margin-top:3px">※ 가격표에서 실측보다 한 단계 큰 사이즈로 계산</div>
+        </div>
+      </div>
+      <div class="opt-item"><input type="checkbox" id="rm-opt-visit" onchange="calcRoman()"><label for="rm-opt-visit" class="visit-label"></label></div>
+      <div id="rm-missing" style="color:#c0392b;font-size:13px;margin-top:8px;"></div>
+      <div class="result-box" id="rm-result" style="display:none">
+        <div class="result-row"><span id="rm-base-label"></span><span id="rm-base"></span></div>
+        <div class="result-row" id="rm-wextra-row" style="display:none"><span>가로 추가</span><span id="rm-wextra"></span></div>
+        <div class="result-row" id="rm-hextra-row" style="display:none"><span>세로 추가</span><span id="rm-hextra"></span></div>
+        <div class="result-row"><span>설치비</span><span id="rm-install"></span></div>
+        <div class="result-row" id="rm-combo-row" style="display:none"><span>콤비줄</span><span id="rm-combo-cost"></span></div>
+        <div class="result-row" id="rm-visit-row" style="display:none"><span id="rm-visit-label"></span><span id="rm-visit-cost"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="rm-total"></span></div>
+      </div>
+      <div class="opt-item" style="margin-top:12px;">
+        <input type="checkbox" id="roman-joined">
+        <label for="roman-joined" id="roman-joined-label"></label>
+      </div>
+      <div class="memo-field">
+        <label for="roman-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="roman-memo" placeholder="예: 아이보리" autocomplete="off">
+      </div>
+      <button class="btn btn-add" onclick="addQuote('roman')">+ 견적에 추가</button>
+    </div>
+
+    <!-- 블라인드 -->
+    <div class="tab-content card" id="tab-blind">
+      <div class="card-title">블라인드 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>블라인드 종류</label>
+          <select id="b-type" onchange="onBlindTypeChange()">
+            <option value="콤비블라인드">콤비블라인드</option>
+            <option value="롤스크린">롤스크린</option>
+            <option value="우드블라인드">우드블라인드</option>
+            <option value="알루미늄블라인드">알루미늄블라인드</option>
+            <option value="허니콤블라인드">허니콤블라인드</option>
+            <option value="트리플블라인드">트리플블라인드</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>단가 선택</label>
+          <select id="b-fabric" onchange="calcBlind()"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>가로 (cm)</label>
+          <input type="number" id="b-width" placeholder="예: 150" oninput="calcBlind()">
+        </div>
+        <div class="form-group">
+          <label>세로 (cm)</label>
+          <input type="number" id="b-height" placeholder="예: 200" oninput="calcBlind()">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>설치 위치</label>
+          <select id="b-location"></select>
+        </div>
+      </div>
+      <div class="opts-title">부가서비스</div>
+      <div id="b-opts"></div>
+      <div class="opts-title">손잡이 방향</div>
+      <div class="form-row">
+        <div class="form-group">
+          <select id="b-handle"></select>
+        </div>
+      </div>
+      <div class="opt-item"><input type="checkbox" id="b-opt-visit" onchange="calcBlind()"><label for="b-opt-visit" class="visit-label"></label></div>
+      <div class="result-box" id="b-result" style="display:none">
+        <div class="result-row"><span>회배</span><span id="b-cov"></span></div>
+        <div class="result-row"><span>원단금액</span><span id="b-fab-cost"></span></div>
+        <div class="result-row"><span>시공비</span><span id="b-install"></span></div>
+        <div class="result-row"><span>부가서비스</span><span id="b-extra"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="b-total"></span></div>
+      </div>
+      <div class="opt-item" style="margin-top:12px;">
+        <input type="checkbox" id="blind-joined">
+        <label for="blind-joined" id="blind-joined-label"></label>
+      </div>
+      <div class="memo-field">
+        <label for="blind-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="blind-memo" placeholder="예: 아이보리" autocomplete="off">
+      </div>
+      <button class="btn btn-add" onclick="addQuote('blind')">+ 견적에 추가</button>
+    </div>
+
+    <!-- 부자재 -->
+    <div class="tab-content card" id="tab-parts">
+      <div class="card-title">부자재 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>설치 위치</label>
+          <select id="p-location"></select>
+        </div>
+        <div class="form-group">
+          <label>제품 선택</label>
+          <select id="p-type" onchange="calcParts()"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="max-width:120px">
+          <label>수량</label>
+          <input type="number" id="p-qty" value="1" min="1" oninput="calcParts()">
+        </div>
+      </div>
+      <div class="result-box" id="p-result" style="display:none">
+        <div class="result-row"><span>단가</span><span id="p-unit"></span></div>
+        <div class="result-row"><span>수량</span><span id="p-qty-r"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="p-total"></span></div>
+      </div>
+      <div class="memo-field">
+        <label for="parts-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="parts-memo" placeholder="예: 아이보리" autocomplete="off">
+      </div>
+      <button class="btn btn-add" onclick="addQuote('parts')">+ 견적에 추가</button>
+    </div>
+
+    <!-- 전동레일 -->
+    <div class="tab-content card" id="tab-rail">
+      <div class="card-title">전동레일 견적</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>레일 종류</label>
+          <select id="r-type" onchange="calcRail()"></select>
+        </div>
+        <div class="form-group" style="max-width:120px">
+          <label>수량</label>
+          <input type="number" id="r-qty" value="1" min="1" oninput="calcRail()">
+        </div>
+      </div>
+      <div class="result-box" id="r-result" style="display:none">
+        <div class="result-row"><span>단가</span><span id="r-unit"></span></div>
+        <div class="result-row"><span>수량</span><span id="r-qty-r"></span></div>
+        <div class="result-row total"><span>견적금액</span><span id="r-total"></span></div>
+      </div>
+      <div class="memo-field">
+        <label for="rail-memo">색상·상세명 (선택, 견적서에 나옵니다)</label>
+        <input type="text" id="rail-memo" placeholder="예: 아이보리" autocomplete="off">
+      </div>
+      <button class="btn btn-add" onclick="addQuote('rail')">+ 견적에 추가</button>
+    </div>
+
+  </div><!-- /calc-area -->
+
+  <!-- 견적 사이드바 -->
+  <div class="sidebar">
+    <div class="card">
+      <div class="card-title">견적 목록</div>
+      <div id="quote-list"><div class="empty-msg">추가된 항목이 없습니다.</div></div>
+      <div id="quote-footer" style="display:none">
+        <!-- 고객 정보 입력 -->
+        <div class="customer-inputs no-print">
+          <div class="form-group">
+            <label>고객명</label>
+            <input type="text" id="cust-name" placeholder="고객명" oninput="updateContract()">
+          </div>
+          <div class="form-group">
+            <label>계약일</label>
+            <input type="date" id="cust-date" oninput="updateContract()">
+          </div>
+          <div class="form-group" style="flex:1 1 100%">
+            <label>배송지/시공주소</label>
+            <div style="display:flex;gap:7px;">
+              <input type="text" id="cust-addr" placeholder="비워두면 견적서에 안 나옵니다" oninput="updateContract()">
+              <button type="button" class="btn btn-primary" style="flex-shrink:0;" onclick="openAddrSearch()">주소 검색</button>
+            </div>
+          </div>
+        </div>
+        <!-- 부가세 / 할인 옵션 -->
+        <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;" class="no-print">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;background:#f4f7fb;border:1.5px solid #dde5f0;border-radius:7px;padding:8px 10px;font-size:13px;font-weight:600;color:#333;user-select:none;">
+            <input type="checkbox" id="vat-toggle" onchange="updateContract()" style="width:16px;height:16px;cursor:pointer;">
+            <span id="vat-label"></span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;background:#f4f7fb;border:1.5px solid #dde5f0;border-radius:7px;padding:8px 10px;font-size:13px;font-weight:600;color:#333;user-select:none;">
+            <input type="checkbox" id="discount-toggle" onchange="updateContract()" style="width:16px;height:16px;cursor:pointer;">
+            할인 적용
+          </label>
+        </div>
+        <div id="discount-detail" style="display:none;background:#fff8e1;border:1px solid #ffe082;border-radius:7px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#7a5800;" class="no-print">
+          <span id="discount-text"></span>
+        </div>
+        <div class="grand-total">
+          <span>최종 견적금액</span>
+          <span id="grand-total-val"></span>
+        </div>
+        <div id="vat-info" style="display:none;text-align:right;font-size:11.5px;color:#aaa;margin-top:4px;margin-bottom:2px;" class="no-print">
+          부가세 포함 금액
+        </div>
+        <!-- 계약금/잔금 -->
+        <div class="contract-box">
+          <div class="contract-row highlight">
+            <span>고객명</span><span id="ct-name">-</span>
+          </div>
+          <div class="contract-row highlight">
+            <span>계약일</span><span id="ct-date">-</span>
+          </div>
+          <div class="contract-row">
+            <span>소계</span><span id="ct-subtotal">-</span>
+          </div>
+          <div class="contract-row" id="ct-vat-row" style="display:none">
+            <span id="ct-vat-label"></span><span id="ct-vat">-</span>
+          </div>
+          <div class="contract-row" id="ct-disc-row" style="display:none">
+            <span>할인</span><span id="ct-disc" style="color:#c0392b;">-</span>
+          </div>
+          <div class="contract-row">
+            <span>총액</span><span id="ct-total">-</span>
+          </div>
+          <div class="contract-row deposit">
+            <span>계약금</span><span id="ct-deposit">-</span>
+          </div>
+          <div class="contract-row balance">
+            <span>잔금</span><span id="ct-balance">-</span>
+          </div>
+        </div>
+        <div class="pay-title no-print">결제 방법 선택</div>
+        <div class="pay-pick no-print" id="pay-pick"></div>
+        <div class="bank-info">
+          <span id="sidebar-account"></span>
+        </div>
+
+        <div class="print-area">
+          <button class="btn btn-primary" onclick="window.print()" style="flex:1">인쇄</button>
+          <button class="btn btn-secondary no-print" onclick="sendSMS()" style="flex:1">📱 문자전송</button>
+          <button class="btn btn-danger no-print" onclick="clearAll()">전체삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- Overlay -->
+<div class="overlay" id="overlay" onclick="closeAdmin()"></div>
+
+<!-- Admin Panel -->
+<div class="admin-panel" id="admin-panel">
+  <div class="admin-hdr">
+    <h2>⚙ 관리자 설정</h2>
+    <button class="close-btn" onclick="closeAdmin()">✕</button>
+  </div>
+  <div id="admin-body"></div>
+</div>
+
+<script>
+// ─── TAB DEFINITIONS ─────────────────────────────────────────
+const TAB_DEFS = [
+  { key:'sokji',   label:'속지커튼',   panel:'sokji'  },
+  { key:'curtain', label:'겉지커튼',   panel:'ammak'  },
+  { key:'roman',   label:'로만쉐이드', panel:'roman'  },
+  { key:'blind',   label:'블라인드',   panel:'blind'  },
+  { key:'rail',    label:'전동레일',   panel:'rail'   },
+  { key:'parts',   label:'부자재',     panel:'parts'  },
+];
+
+// ─── DEFAULT CONFIG ───────────────────────────────────────────
+const DEFAULT = {
+  opt:{
+    visitFee:20000, discPer:5000, hangOff:10000, hangWithDisc:false, vatPct:10, depPct:45, depUnit:10000, roundUnit:1000, idleMin:10,
+    sAdd:200, sFold:2, sYard:900, sHBase:255, sHPct:10,
+    oHBase:250, oHStep:20, oHPct:10,
+    nsAdd:200, nsFold:2, nsWidth:1500, nlFold:2.2, nlWidth:900, nUp:0.3
+  },
+  lists:{
+    loc:['거실','안방','작은방','입구방','작은방2','끝방','알파룸','주방','주방옆','드레스룸','거실베란다','안방베란다','주방베란다'],
+    open:['양개','편개(1장)'],
+    handle:['좌','우'],
+    hyung:[
+      {label:'밑단작업 1cm시접', out:'형상기억+형상핀+밑단작업(1cm시접)'},
+      {label:'밑단작업 리드밴드', out:'형상기억+형상핀+밑단작업(리드밴드)'}
+    ]
+  },
+  txt:{
+    visit:'출장비', joined:'연창', hang:'커튼 직접 걸기', handle:'손잡이',
+    sPleat:'나비주름', aPleat:'민주름', nPleat:'나비주름', nSmall:'소폭나비', nLarge:'대폭나비',
+    qTitle:'견적서', qNamed:'님 견적서', qVat:'부가세 포함', qDisc:'할인 적용',
+    qPay:'결제 안내', qTotal:'총금액', qDeposit:'계약금', qBalance:'잔금', qHolder:'예금주', qQr:'QR로 결제하실 수 있습니다',
+    qPayNote:'잔금은 제품 설치 및 시공 완료 후\n당일 지급을 원칙으로 합니다.',
+    qDate:'계약일', qAddr:'시공주소', qManager:'담당자',
+    qAs:'AS 제외사항', qAsNote:'기능상 하자 또는 시공상 명백한 하자는\n제외사항에 해당하지 않습니다.',
+    as:[
+      {k:'커튼', v:'원단 특성상 미세한 잡사·실밥·구김, 제작 치수 미세 오차, 조명에 따른 색상 차이'},
+      {k:'블라인드', v:'운송 중 경미한 긁힘·눌림, 하단바·커버 미세 변형, 대형 사이즈 블라인드 미세 울음'},
+      {k:'공통', v:'고객 부주의·외부 충격·임의 분해로 인한 손상, 경미한 외관 사항'}
+    ],
+    sms:`안녕하세요 {상호}입니다 😊
+견적서 보내드립니다.
+
+총액: {총액}
+계약금: {계약금}
+잔금: {잔금}
+
+입금계좌: {은행} {계좌}
+예금주: {예금주}
+
+계약금 입금 후 주문 제작되며
+변경 및 취소가 불가능합니다.`
+  },
+  ui:{},
+  tabOrder:['sokji','curtain','roman','blind','rail','parts'],
+  sokji:{
+    fabrics:[
+      {name:'기본속지A', price:10500},
+      {name:'고급속지B', price:15000}
+    ],
+    fees:[
+      {minW:0, maxW:2398, fee:70000},
+      {minW:2399, maxW:4800, fee:80000},
+      {minW:4801, maxW:99999, fee:90000}
+    ]
+  },
+  ammak:{
+    fabrics:[
+      {name:'기본암막', price:30000},
+      {name:'고급암막', price:45000}
+    ],
+    widthFees:[
+      {minW:0,    maxW:1000, panels:1, fee:60000},
+      {minW:1001, maxW:2000, panels:2, fee:70000},
+      {minW:2001, maxW:3000, panels:3, fee:70000},
+      {minW:3001, maxW:4000, panels:4, fee:80000},
+      {minW:4001, maxW:5000, panels:5, fee:80000},
+      {minW:5001, maxW:6000, panels:6, fee:90000},
+      {minW:6001, maxW:7000, panels:7, fee:100000},
+      {minW:7001, maxW:8000, panels:8, fee:100000}
+    ]
+  },
+  nabi:{
+    fabrics:[
+      {name:'기본나비', price:20000},
+      {name:'고급나비', price:30000}
+    ]
+  },
+  accounts:[
+    {label:'현금결제', bank:'국민은행', account:'674702-04-180330', holder:'문정현'},
+    {label:'울산페이', bank:'', account:'', holder:'문정현'},
+    {label:'카드결제', bank:'', account:'', holder:'', note:'카드결제로 진행합니다.'}
+  ],
+  cardAdded:true,
+  shop:{
+    name:'퓨어커튼',
+    phone:'010-5679-1185',
+    bank:'국민은행',
+    account:'674702-04-180330',
+    holder:'문정현'
+  },
+  roman:{
+    wStep:30, wPrice:10000,
+    hStep:10, hPrice:3000,
+    comboPrice:3000, comboIncluded:true, belleOnly:true,
+    ws:[120,140,170], hs:[160,190,230],
+    fabrics:[
+      {name:'벨르', price:60000, table:[60000,71500,101000,63500,74500,104500,68000,79000,108500]}
+    ],
+    fees:[
+      {minW:0,   maxW:160, fee:35000},
+      {minW:161, maxW:200, fee:45000},
+      {minW:201, maxW:999, fee:55000}
+    ]
+  },
+  blindOrder:['콤비블라인드','롤스크린','우드블라인드','창세계알루미늄블라인드','허니콤블라인드','트리플블라인드'],
+  blind:{
+    extrasOwn:true, removed:[], baseRule:2, trimmed:true, trash:{},
+    typeInfo:{
+      '롤스크린':                  {cov:1, baseH:150, minCov:2},
+      '콤비블라인드':              {cov:1, baseH:150, minCov:2},
+      '트리플블라인드':            {cov:1, baseH:150, minCov:2},
+      '허니콤블라인드':            {cov:1, baseH:130, minCov:1.5},
+      '창세계알루미늄블라인드':    {cov:1, baseH:120, minCov:1.5},
+      '우드블라인드':              {cov:1, baseH:150, minCov:1.5}
+    },
+    fabrics:{
+      '롤스크린':                  [{name:'기본롤', price:15000}],
+      '콤비블라인드':              [{name:'기본콤비', price:20000}],
+      '트리플블라인드':            [{name:'기본트리플', price:25000}],
+      '허니콤블라인드':            [{name:'기본허니콤', price:30000}],
+      '창세계알루미늄블라인드':    [{name:'기본알루미늄', price:18000}],
+      '우드블라인드':              [{name:'기본우드', price:35000}]
+    },
+    fees:[
+      {minW:0, maxW:160, fee:30000},
+      {minW:161, maxW:200, fee:40000},
+      {minW:201, maxW:240, fee:50000}
+    ],
+    extras:{
+      '롤스크린':[
+        {id:'jb',  name:'점보봉',  unit:'m',  price:6000},
+        {id:'tc',  name:'상단카바', unit:'m',  price:6000},
+        {id:'sb',  name:'사각바',  unit:'m',  price:5000},
+        {id:'cj',  name:'콤비줄',  unit:'개', price:1500}
+      ],
+      '콤비블라인드':[
+        {id:'jb',  name:'점보봉',  unit:'m',  price:6000},
+        {id:'tc',  name:'상단카바', unit:'m',  price:6000},
+        {id:'sb',  name:'사각바',  unit:'m',  price:5000},
+        {id:'cj',  name:'콤비줄',  unit:'개', price:1500}
+      ],
+      '트리플블라인드':[
+        {id:'jb',  name:'점보봉',  unit:'m',  price:6000},
+        {id:'tc',  name:'상단카바', unit:'m',  price:6000},
+        {id:'sb',  name:'사각바',  unit:'m',  price:5000},
+        {id:'cj',  name:'콤비줄',  unit:'개', price:1500}
+      ],
+      '허니콤블라인드':[
+        {id:'cj',  name:'콤비줄',  unit:'개', price:1500},
+        {id:'std', name:'심플 탑다운',  unit:'창', price:11000},
+        {id:'oc',  name:'원코드',       unit:'창', price:13500},
+        {id:'oct', name:'원코드 탑다운',unit:'창', price:24500},
+        {id:'sa',  name:'반자동',       unit:'창', price:20000},
+        {id:'sat', name:'반자동 탑다운',unit:'창', price:38000},
+        {id:'cz',  name:'코드제로',     unit:'창', price:20000}
+      ],
+      '창세계알루미늄블라인드':[
+        {id:'cj',  name:'콤비줄',  unit:'개', price:1500},
+        {id:'mx',  name:'믹스', unit:'회배', price:2200}
+      ],
+      '우드블라인드':[
+        {id:'cj',  name:'콤비줄',  unit:'개', price:1500},
+        {id:'rd',  name:'라운드', unit:'회배', price:2200},
+        {id:'mx',  name:'믹스',   unit:'회배', price:2800},
+        {id:'rb',  name:'리본 추가', unit:'창', price:20000}
+      ]
+    }
+  },
+  parts:{
+    items:[
+      {name:'', price:0}
+    ]
+  },
+  rail:{
+    items:[
+      {name:'조절전동300', price:180000},
+      {name:'조절전동450', price:190000},
+      {name:'조절전동520', price:220000},
+      {name:'제작전동300', price:210000},
+      {name:'제작전동400', price:220000},
+      {name:'제작전동500', price:230000}
+    ]
+  }
+};
+
+// ─── CONFIG LOAD/SAVE ────────────────────────────────────────
+let C;
+// 로만쉐이드 가격표: table[세로 순번*3 + 가로 순번]
+function migrateRomanTables(){
+  if(!C.roman.comboIncluded){ C.roman.comboPrice = 3000; C.roman.comboIncluded = true; }
+  if(!C.roman.belleOnly){
+    const unused = ['모닝커피','퓨어순수','실키크레이프','프렌치','60수라헬','워싱링크'];
+    C.roman.fabrics = C.roman.fabrics.filter(f=>!unused.includes(f.name.replace(/\s/g,'')));
+    if(!C.roman.fabrics.length) C.roman.fabrics = deepCopy(DEFAULT.roman.fabrics);
+    C.roman.belleOnly = true;
+  }
+  C.roman.fabrics.forEach(f=>{
+    if(f.table) return;
+    const d = DEFAULT.roman.fabrics.find(x=>x.name.replace(/\s/g,'')===f.name.replace(/\s/g,''));
+    // 이미 조정해 둔 단가는 같은 비율로 표 전체에 반영
+    f.table = d ? d.table.map(p=>Math.round(p*f.price/d.price/10)*10) : [f.price,0,0,0,0,0,0,0,0];
+  });
+}
+function loadC(){
+  try{ C = JSON.parse(localStorage.getItem('curtainCfg')) || deepCopy(DEFAULT); }
+  catch(e){ C = deepCopy(DEFAULT); }
+  // 구버전 데이터 호환: widthFees 없으면 DEFAULT로 채움
+  if(!C.ammak.widthFees) C.ammak.widthFees = deepCopy(DEFAULT.ammak.widthFees);
+  if(!C.parts) C.parts = deepCopy(DEFAULT.parts);
+  if(!C.roman) C.roman = deepCopy(DEFAULT.roman);
+  migrateRomanTables();
+  C.roman.ws ||= [...DEFAULT.roman.ws]; C.roman.hs ||= [...DEFAULT.roman.hs];
+  ['opt','lists','txt','ui'].forEach(k=>{ C[k] = {...deepCopy(DEFAULT[k]), ...C[k]}; });
+  if(!C.blindOrder) C.blindOrder = deepCopy(DEFAULT.blindOrder);
+  if(!C.tabOrder) C.tabOrder = deepCopy(DEFAULT.tabOrder);
+  if(!C.shop) C.shop = deepCopy(DEFAULT.shop);
+  if(!C.accounts?.length){
+    const {bank, account, holder} = C.shop;
+    C.accounts = [{label:'현금결제', bank, account, holder}, {label:'울산페이', bank:'', account:'', holder}];
+  }
+  if(!C.cardAdded){
+    if(!C.accounts.some(a=>a.label.includes('카드'))) C.accounts.push(deepCopy(DEFAULT.accounts[2]));
+    C.cardAdded = true;
+  }
+  // 부가서비스를 직접 고칠 수 있게 되기 전의 저장분은 한 번만 기본값으로 맞춤
+  const firstOwn = !C.blind.extrasOwn;
+  if(firstOwn){ C.blind.extras = deepCopy(DEFAULT.blind.extras); C.blind.extrasOwn = true; }
+  C.blind.removed ||= [];
+  // ── 마이그레이션: 알루미늄블라인드 → 창세계알루미늄블라인드 ──
+  if(C.blind && C.blind.typeInfo && C.blind.typeInfo['알루미늄블라인드'] && !C.blind.typeInfo['창세계알루미늄블라인드']){
+    C.blind.typeInfo['창세계알루미늄블라인드'] = C.blind.typeInfo['알루미늄블라인드'];
+    C.blind.fabrics['창세계알루미늄블라인드'] = C.blind.fabrics['알루미늄블라인드'] || deepCopy(DEFAULT.blind.fabrics['창세계알루미늄블라인드']);
+    delete C.blind.typeInfo['알루미늄블라인드'];
+    delete C.blind.fabrics['알루미늄블라인드'];
+  }
+  // blindOrder 갱신: 구버전에 없는 항목 추가, 삭제된 항목 제거
+  if(C.blindOrder){
+    DEFAULT.blindOrder.forEach(t=>{ if(!C.blindOrder.includes(t) && !C.blind.removed.includes(t)) C.blindOrder.push(t); });
+    C.blindOrder = C.blindOrder.filter(t => t !== '알루미늄블라인드');
+  }
+  // 안 쓰는 두 종류는 한 번만 빼 둠 (관리자 설정에서 되살릴 수 있음)
+  C.blind.trash ||= {};
+  if(!C.blind.trimmed){
+    ['하나데코알루미늄블라인드','로만쉐이드'].forEach(trashBlindType);
+    C.blind.trimmed = true;
+  }
+  // 허니콤 130cm·알루미늄 120cm(최소 1.5회배) 기준을 저장된 설정에도 한 번 적용
+  if(C.blind.baseRule!==2){
+    ['허니콤블라인드','창세계알루미늄블라인드'].forEach(t=>{
+      if(C.blind.typeInfo[t]) Object.assign(C.blind.typeInfo[t], DEFAULT.blind.typeInfo[t]);
+    });
+    C.blind.baseRule = 2;
+  }
+  C.blindOrder.forEach(t=>{
+    const d = DEFAULT.blind.typeInfo[t] || {cov:1, baseH:150, minCov:1.5};
+    C.blind.typeInfo[t] ||= deepCopy(d);
+    C.blind.fabrics[t] ||= [];
+    C.blind.extras[t] ||= [];
+    if(firstOwn && C.blind.typeInfo[t].baseH==null) C.blind.typeInfo[t].baseH = d.baseH;
+  });
+}
+function saveC(){ localStorage.setItem('curtainCfg', JSON.stringify(C)); }
+function deepCopy(o){ return JSON.parse(JSON.stringify(o)); }
+function resetC(){
+  if(!confirm('모든 설정을 초기값으로 리셋하겠습니까?')) return;
+  C = deepCopy(DEFAULT); saveC(); initAll(); renderAdmin(); alert('초기화 완료');
+}
+
+// ─── UTILS ───────────────────────────────────────────────────
+function won(n){ return Math.round(n).toLocaleString('ko-KR')+'원'; }
+function r2(n){ return Math.round(n*100)/100; }           // 소수점 2자리 반올림
+function ceil1(n){ return Math.ceil(n*10)/10; }            // 소수점 1자리 올림
+function r1000(n){ const u=C.opt.roundUnit; return Math.round(n/u)*u; }  // 설정한 단위(기본 천원)로 반올림
+function nabiRound(n){                                     // 나비주름 전용 반올림
+  const f=Math.floor(n);
+  return (n-f)>=C.opt.nUp ? f+1 : f;
+}
+
+// ─── TABS ────────────────────────────────────────────────────
+function switchTab(name, el){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+// ─── QUOTE LIST ──────────────────────────────────────────────
+let quotes=[];
+function renderQuotes(){
+  renderJoinOptions();
+  const el=document.getElementById('quote-list');
+  const ft=document.getElementById('quote-footer');
+  if(!quotes.length){
+    el.innerHTML='<div class="empty-msg">추가된 항목이 없습니다.</div>';
+    ft.style.display='none'; return;
+  }
+  let total=0;
+  el.innerHTML=quotes.map((q,i)=>{
+    total+=netPrice(q);
+    return `<div class="quote-item">
+      <div class="qi-header">
+        <div class="qi-name">${q.name}</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="qi-price" id="qi-price-${i}">${won(netPrice(q))}</div>
+          <button class="btn btn-danger" onclick="removeQuote(${i})">삭제</button>
+        </div>
+      </div>
+      <div class="qi-detail">${q.detail}${isJoined(q)?` · <b>${C.txt.joined}</b>`:''}${isHung(q)?` · <b id="qi-hang-${i}">${esc(hangText(q))}</b>`:''}</div>
+      ${isCurtain(q)?`<div class="qi-hang no-print"><label><input type="checkbox" ${isHung(q)?'checked':''} onchange="toggleHang(${i},this.checked)">${esc(C.txt.hang)}</label>${isHung(q)?`<span><input type="number" inputmode="numeric" step="1000" min="0" aria-label="빼줄 금액" value="${q.hang}" oninput="setHangOff(${i},this)">원 빼기</span>`:''}</div>`:''}
+      <input type="text" class="qi-memo" aria-label="색상·상세명" placeholder="색상·상세명 적기 (견적서에 나옵니다)" autocomplete="off" value="${esc((q.memo||'').replace(/&/g,'&amp;'))}" oninput="setMemo(${i},this.value)">
+    </div>`;
+  }).join('');
+  ft.style.display='block';
+  updateContract(); // updateContract에서 VAT/할인 반영한 최종금액 재계산
+  saveQuotes();
+}
+function windowOf(q){ return q.win || q; }  // 연창은 같은 win 번호를 공유
+// 고객이 커튼을 직접 걸면 q.hang에 빼줄 금액을 저장 (q.price는 원래 금액)
+function isCurtain(q){ return !!q.kind; }
+function isHung(q){ return q.hang!=null; }
+function netPrice(q){ return Math.max(0, q.price-(q.hang||0)); }
+function hangText(q){ return C.txt.hang+(q.hang?` (${won(Math.min(q.hang,q.price))} 할인)`:''); }
+function toggleHang(i, on){
+  if(on) quotes[i].hang = C.opt.hangOff; else delete quotes[i].hang;
+  renderQuotes();
+}
+function setHangOff(i, el){
+  const q = quotes[i];
+  q.hang = Math.max(0, Math.min(q.price, Math.round(+el.value||0)));
+  document.getElementById('qi-price-'+i).textContent = won(netPrice(q));
+  document.getElementById('qi-hang-'+i).textContent = hangText(q);
+  updateContract(); saveQuotes();
+}
+// 할인 받을 창 개수. 설정에 따라 직접 거는 커튼은 뺌
+function windowCount(){ return new Set(quotes.filter(q=>C.opt.hangWithDisc || !isHung(q)).map(windowOf)).size; }
+function isJoined(q){ return !!q.win && quotes.filter(x=>x.win===q.win).length>1; }
+function lastOfTab(t){ return quotes.filter(q=>q.tab===t).pop(); }
+function renderJoinOptions(){
+  ['roman','blind'].forEach(t=>{
+    const prev = lastOfTab(t), box = document.getElementById(t+'-joined');
+    box.disabled = !prev;
+    if(!prev) box.checked = false;
+    document.getElementById(t+'-joined-label').textContent = prev
+      ? `${C.txt.joined} (바로 앞에 추가한 ${prev.detail.split(' · ')[0]}와 같은 창)`
+      : `${C.txt.joined} (첫 장을 먼저 추가하면 체크할 수 있습니다)`;
+  });
+}
+function quoteTotals(){
+  const subtotal = quotes.reduce((s,q)=>s+netPrice(q),0);
+  const vat = document.getElementById('vat-toggle')?.checked ? Math.round(subtotal*(C.opt.vatPct/100)) : 0;
+  const disc = document.getElementById('discount-toggle')?.checked ? windowCount()*C.opt.discPer : 0;
+  const total = r1000(subtotal + vat - disc);
+  const deposit = Math.floor(total*(C.opt.depPct/100)/C.opt.depUnit)*C.opt.depUnit;
+  return {subtotal, vat, disc, total, deposit, balance: total-deposit};
+}
+function updateContract(){
+  const name = document.getElementById('cust-name')?.value || '';
+  const date = document.getElementById('cust-date')?.value || '';
+  const {subtotal, vat:vatAmt, total, deposit, balance} = quoteTotals();
+  const useVat = document.getElementById('vat-toggle')?.checked;
+  const useDisc = document.getElementById('discount-toggle')?.checked;
+  const discCount = windowCount();
+  const discAmt = discCount * C.opt.discPer;
+
+  // 할인 상세 표시
+  const discDetail = document.getElementById('discount-detail');
+  if(discDetail){
+    discDetail.style.display = useDisc ? 'block' : 'none';
+    document.getElementById('discount-text').textContent = `${discCount}개 × ${won(C.opt.discPer)} = ${won(discAmt)} 할인 (${C.txt.joined}은 1개로 계산${!C.opt.hangWithDisc && quotes.some(isHung) ? `, ${C.txt.hang} 제외` : ''})`;
+  }
+
+  // 부가세 안내
+  const vatInfo = document.getElementById('vat-info');
+  if(vatInfo) vatInfo.style.display = useVat ? 'block' : 'none';
+
+  // contract-box 행 표시/숨김
+  const vatRow = document.getElementById('ct-vat-row');
+  const discRow = document.getElementById('ct-disc-row');
+  if(vatRow) vatRow.style.display = useVat ? 'flex' : 'none';
+  if(discRow) discRow.style.display = useDisc ? 'flex' : 'none';
+
+  const gtv = document.getElementById('grand-total-val');
+  if(gtv) gtv.textContent = won(total);
+  document.getElementById('ct-name').textContent = name || '-';
+  document.getElementById('ct-date').textContent = date ? date.replace(/-/g,'.') : '-';
+  const ctSub = document.getElementById('ct-subtotal');
+  if(ctSub) ctSub.textContent = won(subtotal);
+  const ctVat = document.getElementById('ct-vat');
+  if(ctVat) ctVat.textContent = won(vatAmt);
+  const ctDisc = document.getElementById('ct-disc');
+  if(ctDisc) ctDisc.textContent = '-' + won(discAmt);
+  document.getElementById('ct-total').textContent = won(total);
+  document.getElementById('ct-deposit').textContent = won(deposit);
+  document.getElementById('ct-balance').textContent = won(balance);
+}
+function setMemo(i,v){ quotes[i].memo = v; saveQuotes(); }
+function removeQuote(i){ quotes.splice(i,1); renderQuotes(); }
+function clearAll(){ if(confirm('모든 항목을 삭제하겠습니까?')){ quotes=[]; renderQuotes(); saveQuotes(); resetPay(); } }
+function pushQuote(q){ if(q){ quotes.push(q); renderQuotes(); } }
+const ADDR_PAGE = 'https://pure-curtain.vercel.app/addr.html';
+function closeAddrSearch(){
+  document.getElementById('addr-layer').classList.remove('open');
+  document.getElementById('addr-frame').innerHTML = '';
+}
+function openAddrSearch(){
+  document.getElementById('addr-frame').innerHTML = `<iframe src="${ADDR_PAGE}" title="주소 검색"></iframe>`;
+  document.getElementById('addr-layer').classList.add('open');
+}
+addEventListener('message', e=>{
+  if(e.origin !== new URL(ADDR_PAGE).origin || e.data?.type !== 'curtain-addr') return;
+  const input = document.getElementById('cust-addr');
+  input.value = e.data.address + ' ';
+  closeAddrSearch();
+  updateContract();
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+  input.scrollLeft = input.scrollWidth;
+});
+// ─── 결제 계좌 ───────────────────────────────────────────────
+function payIndex(){ const i = +(localStorage.getItem('quotePay')||0); return C.accounts[i] ? i : 0; }
+function pay(){ return C.accounts[payIndex()]; }
+function payReady(a){ return !!(a.bank || a.account || a.qr || a.note); }
+function choosePay(i){ localStorage.setItem('quotePay', i); renderPay(); }
+function resetPay(){ localStorage.removeItem('quotePay'); renderPay(); }
+function renderPay(){
+  const cur = payIndex(), a = C.accounts[cur];
+  document.getElementById('pay-pick').innerHTML = C.accounts.map((x,i)=>`<button type="button" aria-pressed="${i===cur}" onclick="choosePay(${i})">${escA(x.label)}</button>`).join('');
+  document.getElementById('sidebar-account').innerHTML = payReady(a) ? [
+    a.bank||a.account ? `${escA(a.bank)} ${escA(a.account)}` : escA(a.label),
+    (a.bank||a.account)&&a.holder ? `예금주: ${escA(a.holder)}` : '',
+    escA(a.note).replace(/\n/g,'<br>'),
+    a.qr ? `<img src="${a.qr}" alt="${escA(a.label)} QR" style="width:130px;margin-top:8px;background:#fff;border-radius:6px;">` : ''
+  ].filter(Boolean).join('<br>') : `${escA(a.label)} 정보가 비어 있습니다.<br>관리자 설정에서 적어주세요.`;
+}
+function smsText(){
+  const {total, deposit, balance} = quoteTotals(), a = pay();
+  const v = {상호:C.shop.name, 총액:won(total), 계약금:won(deposit), 잔금:won(balance), 은행:a.bank, 계좌:a.account, 예금주:a.bank||a.account ? a.holder : '', 결제:a.label, 안내:a.note||'', 전화:C.shop.phone};
+  const optional = ['은행','계좌','예금주','안내'];
+  // 계좌가 없는 결제(카드 등)는 계좌 줄을 통째로 뺌
+  const lines = C.txt.sms.split('\n').filter(l=>{
+    const keys = [...l.matchAll(/\{([^{}]+)\}/g)].map(m=>m[1].trim());
+    return !keys.length || !keys.every(k=>optional.includes(k) && !v[k]);
+  });
+  const text = lines.join('\n').replace(/\{([^{}]+)\}/g, (m,k)=> v[k.trim()] ?? m).replace(/\n{3,}/g,'\n\n');
+  return a.note && !C.txt.sms.includes('{안내}') ? `${text}\n\n${a.note}` : text;
+}
+function sendSMS(){
+  if(!quotes.length){ alert('견적 항목이 없습니다.'); return; }
+  if(!payReady(pay())){ alert(`${pay().label} 정보가 비어 있습니다.\n관리자 설정의 '결제 방법·계좌·QR'에서 먼저 적어주세요.`); return; }
+  const msg = smsText();
+  generateQuoteImage().then(ok=>{ if(ok===false) return; window.location.href = 'sms:?body='+encodeURIComponent(msg); });
+}
+
+const QUOTE_FONT = "Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif";
+function quoteRow(q){
+  const parts = q.name.split(' / ');
+  const locations = new Set([...document.querySelectorAll('select[id$="-location"] option')].map(o=>o.value).filter(Boolean));
+  const location = (q.loc ? q.loc===parts[0] : locations.has(parts[0])) ? parts.shift() : '';
+  const detail = q.detail||'';
+  const extras = /^[\d.]+×[\d.]+cm/.test(detail) ? detail.split(' · ').slice(1).filter(x=>!x.startsWith('회배')).flatMap(x=>x.split(', ')) : [];
+  const qty = detail.match(/× (\d+)개/);
+  if(qty) extras.push(`${qty[1]}개`);
+  if(isJoined(q)) extras.push(C.txt.joined);
+  if(isHung(q)) extras.push(hangText(q));
+  let title = parts.shift() || '';
+  if((q.tab==='roman' || title==='로만쉐이드') && parts.length) title = parts.shift();
+  else if((q.tab==='blind' || C.blind.fabrics[title]) && parts.length){ const type = title; title = parts.shift(); parts.unshift(type); }
+  title = q.title || title.replace(/^전동레일 - /,'') || q.kind || '부자재';
+  const spec = [...new Set([...parts, ...extras])].filter(x=>x && x!==title && x!=='출장비' && x!==C.txt.visit && !/^\d+폭$/.test(x)).map(x=>x.replace(/\+/g,', ')).join(', ');
+  return {location, title, spec, memo:(q.memo||'').trim(), price:netPrice(q)};
+}
+// 휴대폰 화면 한 장에 꽉 차는 길이. 넘으면 다음 장으로 나눠 글씨 크기와 화질을 유지
+const QUOTE_PAGE_H = 1050;
+function splitQuotePages(div, head){
+  if(div.offsetHeight <= QUOTE_PAGE_H) return [div];
+  const list = div.querySelector('[data-q=items]'), items = [...list.children], tail = [...div.querySelectorAll('[data-q=tail]')];
+  tail.forEach(x=>x.remove()); items.forEach(x=>x.remove());
+  const pages = [div]; let box = list;
+  const next = () => {
+    const pg = div.cloneNode(false); pg.innerHTML = head;
+    box = list.cloneNode(false); pg.append(box); document.body.appendChild(pg); pages.push(pg);
+  };
+  for(const it of items){
+    box.append(it);
+    if(pages.at(-1).offsetHeight > QUOTE_PAGE_H && box.children.length > 1){ next(); it.style.borderTop = '0'; box.append(it); }
+  }
+  pages.at(-1).append(...tail);
+  if(pages.at(-1).offsetHeight > QUOTE_PAGE_H){ next(); box.remove(); pages.at(-1).append(...tail); }
+  pages.forEach((pg,i)=>{ pg.querySelector('[data-q=no]').textContent = ` (${i+1}/${pages.length})`; });
+  return pages;
+}
+function saveImage(x){
+  const a = document.createElement('a');
+  a.href = x.url; a.download = x.name; a.click();
+}
+// 휴대폰이 두 번째 자동 저장을 막을 수 있어, 둘째 장부터는 직접 눌러 저장
+function showQuotePages(files){
+  return new Promise(done=>{
+    const el = document.createElement('div');
+    el.className = 'qpages no-print';
+    el.innerHTML = `<div class="qpages-in"><h3>견적서가 ${files.length}장입니다</h3>
+      <p>1번째 장은 저장했습니다. 나머지도 눌러서 저장해 주세요.</p>
+      <div class="qpages-list">${files.map((f,i)=>`<div><img src="${f.url}" alt="견적서 ${i+1}번째 장"><button type="button" class="btn ${i?'btn-primary':'btn-secondary'}" data-i="${i}">${i?`${i+1}번째 장 저장`:'✓ 저장됨'}</button></div>`).join('')}</div>
+      <button type="button" class="btn btn-primary qpages-go">문자 보내기</button>
+      <button type="button" class="btn btn-secondary qpages-x">닫기</button></div>`;
+    const saved = new Set([0]);
+    el.onclick = e=>{
+      const b = e.target.closest('button'); if(!b) return;
+      if(b.dataset.i !== undefined){ saveImage(files[b.dataset.i]); saved.add(+b.dataset.i); b.textContent = '✓ 저장됨'; b.className = 'btn btn-secondary'; return; }
+      const go = b.classList.contains('qpages-go');
+      if(go && saved.size < files.length && !confirm('아직 저장하지 않은 장이 있습니다. 그래도 문자를 보낼까요?')) return;
+      el.remove(); done(go);
+    };
+    document.body.appendChild(el);
+  });
+}
+// 연창은 한 줄로 묶어 합계와 한 짝당 금액을 같이 보여줌
+function quoteRows(){
+  const groups = new Map(), uniq = a => [...new Set(a.filter(Boolean))];
+  quotes.forEach(q=>{ const k = windowOf(q); groups.set(k, [...(groups.get(k)||[]), quoteRow(q)]); });
+  return [...groups.values()].map(g=>g.length===1 ? g[0] : {
+    location: uniq(g.map(r=>r.location))[0] || '',
+    title: uniq(g.map(r=>r.title)).join(' + '),
+    memo: uniq(g.map(r=>r.memo)).join(' + '),
+    spec: uniq([C.txt.joined, ...g.flatMap(r=>r.spec.split(', '))]).join(', '),
+    price: g.reduce((a,r)=>a+r.price,0),
+    parts: g.map(r=>r.price)
+  });
+}
+async function generateQuoteImage(){
+  const {vat, disc, total, deposit, balance} = quoteTotals();
+  const val = id => (document.getElementById(id)?.value||'').trim();
+  const t = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const P = pay(), T = C.txt, tl = v => t(v).replace(/\n/g,'<br>');
+  const custName = val('cust-name'), custAddr = val('cust-addr'), custDate = val('cust-date');
+  const now = new Date();
+  const two = n => ('0'+n).slice(-2);
+  const dateStr = custDate ? custDate.replace(/-/g,'.') : `${now.getFullYear()}.${two(now.getMonth()+1)}.${two(now.getDate())}`;
+
+  // 같은 위치끼리 모으고, 위치 없는 항목은 뒤로
+  const rows = quoteRows(), order = [...new Set(rows.map(r=>r.location))].sort((x,y)=>(x===''?1:0)-(y===''?1:0));
+  rows.sort((x,y)=>order.indexOf(x.location)-order.indexOf(y.location));
+
+  const gap = '<div style="height:8px;background:#f2f4f6;"></div>';
+  const one = v => t(v).replace(/\n/g,' ');
+  const line = (k,v) => v ? `<div style="display:flex;padding:2px 0;font-size:17px;line-height:1.45;"><div style="flex-shrink:0;width:82px;color:#4e5968;">${k}</div><div style="flex:1;font-weight:600;color:#191f28;">${v}</div></div>` : '';
+  const item = (r,i) => `<div style="padding:10px 0;${i?'border-top:1px solid #e5e8eb;':''}">
+      <div style="display:flex;font-size:21px;font-weight:700;line-height:1.4;">
+        <div style="flex:1;padding-right:12px;">${r.location?`<span style="color:#4e5968;">${t(r.location)}</span> `:''}${t(r.title)}</div>
+        ${r.parts?.length===2?`<div style="flex-shrink:0;white-space:nowrap;font-size:15px;font-weight:500;color:#4e5968;line-height:29px;padding-right:10px;">${r.parts.map(won).join(' + ')}</div>`:''}
+        <div style="flex-shrink:0;white-space:nowrap;">${won(r.price)}</div>
+      </div>
+      ${r.parts?.length>2?`<div style="font-size:15px;font-weight:500;color:#4e5968;line-height:1.4;text-align:right;">${r.parts.map(won).join(' + ')}</div>`:''}
+      ${r.memo?`<div style="font-size:18px;font-weight:600;color:#191f28;line-height:1.4;">${t(r.memo)}</div>`:''}
+      ${r.spec?`<div style="font-size:17px;color:#4e5968;line-height:1.4;">${t(r.spec)}</div>`:''}
+    </div>`;
+  const half = (k,v,c) => `<div style="flex:1;"><div style="font-size:17px;font-weight:600;color:#4e5968;line-height:1.4;">${k}</div><div style="font-size:25px;font-weight:700;color:${c};line-height:1.35;">${v}</div></div>`;
+  const totalNote = [vat?t(T.qVat):'', disc?`${won(disc)} ${t(T.qDisc)}`:''].filter(Boolean).join(', ');
+  const hasBank = P.bank||P.account;
+
+  const div = document.createElement('div');
+  div.style.cssText = `position:fixed;left:-9999px;top:0;width:480px;background:#fff;color:#191f28;font-family:${QUOTE_FONT};word-break:keep-all;overflow-wrap:break-word;`;
+  div.innerHTML = `
+  <div style="padding:22px 24px 16px;">
+    <div style="display:flex;font-size:17px;font-weight:600;color:#4e5968;line-height:1.4;"><div style="flex:1;">${t(C.shop.name)}<span data-q="no"></span></div><div>${t(T.qDate)} ${dateStr}</div></div>
+    <div style="font-size:23px;font-weight:700;line-height:1.4;margin-top:8px;">${custName?t(custName)+t(T.qNamed):t(T.qTitle)}</div>
+    <div style="font-size:46px;font-weight:800;line-height:1.2;">${won(total)}</div>
+    ${totalNote?`<div style="font-size:17px;color:#4e5968;line-height:1.4;margin-top:2px;">${totalNote}</div>`:''}
+  </div>
+  ${gap}
+  <div data-q="items" style="padding:4px 24px;">${rows.map(item).join('')}</div>
+  <div data-q="tail" style="padding:16px 24px 18px;background:#e8f1fe;">
+    <div style="font-size:21px;font-weight:700;line-height:1.4;margin-bottom:8px;">${t(T.qPay)}</div>
+    <div style="display:flex;align-items:center;border-bottom:1px solid #b9d2f7;padding-bottom:8px;margin-bottom:10px;"><div style="flex:1;font-size:19px;font-weight:700;">${t(T.qTotal)}</div><div style="font-size:29px;font-weight:800;line-height:1.3;">${won(total)}</div></div>
+    <div style="display:flex;">${half(t(T.qDeposit), won(deposit), '#1b64da')}${half(t(T.qBalance), won(balance), '#191f28')}</div>
+    <div style="background:#fff;border:1.5px solid #1b64da;border-radius:12px;padding:12px 14px;margin-top:10px;display:flex;align-items:center;">
+      <div style="flex:1;">
+        <div style="font-size:21px;font-weight:700;line-height:1.4;">${!hasBank ? t(P.label) : P.qr ? `${t(P.bank)}<div style="font-size:19px;white-space:nowrap;">${t(P.account)}</div>` : `${t(P.bank)} ${t(P.account)}`}</div>
+        ${P.holder&&hasBank?`<div style="font-size:17px;color:#4e5968;line-height:1.4;">${t(T.qHolder)} ${t(P.holder)}</div>`:''}
+        ${P.note?`<div style="font-size:17px;color:#4e5968;line-height:1.4;">${tl(P.note)}</div>`:''}
+        ${P.qr?`<div style="font-size:17px;font-weight:600;line-height:1.4;margin-top:6px;">${t(T.qQr)}</div>`:''}
+      </div>
+      ${P.qr?`<img src="${P.qr}" style="width:184px;flex-shrink:0;margin-left:10px;border-radius:8px;">`:''}
+    </div>
+    <div style="font-size:17px;color:#4e5968;line-height:1.4;margin-top:8px;">${one(T.qPayNote)}</div>
+  </div>
+  <div data-q="tail" style="padding:10px 24px 12px;">
+    ${line(t(T.qAddr), t(custAddr))}
+    ${line(t(T.qManager), t(C.shop.holder)+' '+t(C.shop.phone))}
+  </div>
+  <div data-q="tail" style="background:#f2f4f6;padding:12px 24px 18px;font-size:15px;line-height:1.45;color:#4e5968;">
+    <div style="font-size:16px;font-weight:700;color:#191f28;margin-bottom:2px;">${t(T.qAs)}</div>
+    ${T.as.map(x=>`<div style="margin-top:2px;"><span style="font-weight:700;color:#191f28;">${t(x.k)}</span> ${t(x.v)}</div>`).join('')}
+    <div style="margin-top:4px;">${one(T.qAsNote)}</div>
+  </div>`;
+  const nextHead = `<div style="display:flex;align-items:center;padding:18px 24px 14px;"><div style="flex:1;font-size:19px;font-weight:700;">${custName?t(custName)+t(T.qNamed):t(T.qTitle)}<span data-q="no"></span></div><div style="font-size:17px;font-weight:600;color:#4e5968;white-space:nowrap;">${t(C.shop.name)}</div></div>${gap}`;
+  document.body.appendChild(div);
+  let pages = [div], files = [];
+
+  try{
+    // 글꼴 다운로드가 느리거나 실패하면 휴대폰 기본 글꼴로 진행
+    await Promise.race([
+      Promise.all([500,600,700,800,400].map(w=>document.fonts.load(`${w} 16px Pretendard`, div.textContent))).catch(()=>{}),
+      new Promise(r=>setTimeout(r,3000))
+    ]);
+    pages = splitQuotePages(div, nextHead);
+    const stamp = now.getFullYear().toString().slice(2) + two(now.getMonth()+1) + two(now.getDate()) + two(now.getHours()) + two(now.getMinutes());
+    for(const [i,pg] of pages.entries()){
+      const canvas = await html2canvas(pg, {scale:2.25, useCORS:true, backgroundColor:'#ffffff'});
+      // 문자 앱이 사진을 다시 줄여 뭉개지 않도록 300KB 안쪽으로 저장 (화질은 0.8 밑으로 내리지 않음)
+      let blob;
+      for(const q of [0.92,0.86,0.8]){
+        blob = await new Promise(r=>canvas.toBlob(r,'image/jpeg',q));
+        if(blob.size <= 290*1024) break;
+      }
+      files.push({url:URL.createObjectURL(blob), name:`퓨어커튼_견적서_${stamp}${pages.length>1?`_${i+1}`:''}.jpg`});
+    }
+    saveImage(files[0]);
+    if(files.length > 1){ pages.forEach(x=>x.remove()); return await showQuotePages(files); }
+    alert('견적서 이미지가 저장되었습니다!\n갤러리에서 확인 후 문자로 전송해 주세요 😊');
+  } catch(e){
+    alert('견적서 이미지를 만들지 못했습니다. 인터넷 연결을 확인해 주세요.');
+    return false;
+  } finally {
+    pages.forEach(x=>x.remove());
+    setTimeout(()=>files.forEach(f=>URL.revokeObjectURL(f.url)), 3000);
+  }
+}
+
+// ─── 속지커튼 ────────────────────────────────────────────────
+function initSokji(){
+  const sel=document.getElementById('s-fabric');
+  sel.innerHTML=C.sokji.fabrics.map((f,i)=>`<option value="${i}">${f.name}</option>`).join('');
+  calcSokji();
+}
+function getSokjiInstall(w){
+  for(const f of C.sokji.fees) if(w>=f.minW && w<=f.maxW) return f.fee;
+  return C.sokji.fees[C.sokji.fees.length-1].fee;
+}
+function calcSokji(){
+  const w=+document.getElementById('s-width').value;
+  const h=+document.getElementById('s-height').value||0;
+  const fi=+document.getElementById('s-fabric').value;
+  if(!w||w<=0){ document.getElementById('s-result').style.display='none'; return; }
+  const fab=C.sokji.fabrics[fi];
+  const yardsRaw=(w+C.opt.sAdd)*C.opt.sFold/C.opt.sYard;
+  const yards=r2(yardsRaw);
+  const fee=getSokjiInstall(w);
+  const visit = document.getElementById('s-opt-visit')?.checked ? C.opt.visitFee : 0;
+  const hExtra = h>C.opt.sHBase ? (h-C.opt.sHBase)*fab.price*(C.opt.sHPct/100) : 0;
+  const total=r1000(yardsRaw*fab.price+fee+visit+hExtra);
+  document.getElementById('s-yards').textContent=yards+'야드';
+  const hRow=document.getElementById('s-height-surcharge-row');
+  const hVal=document.getElementById('s-height-surcharge');
+  if(hRow&&hVal){ hRow.style.display=hExtra>0?'flex':'none'; hVal.textContent=won(hExtra)+' (+'+(h-C.opt.sHBase)+'cm)'; }
+  document.getElementById('s-total').textContent=won(total);
+  document.getElementById('s-result').style.display='block';
+}
+function makeSokji(){
+  const w=+document.getElementById('s-width').value;
+  if(!w||w<=0){ alert('가로 사이즈를 입력해주세요.'); return null; }
+  const h=+document.getElementById('s-height').value||0;
+  const fi=+document.getElementById('s-fabric').value;
+  const fab=C.sokji.fabrics[fi];
+  const yardsRaw=(w+C.opt.sAdd)*C.opt.sFold/C.opt.sYard;
+  const yards=r2(yardsRaw);
+  const fee=getSokjiInstall(w);
+  const visit = document.getElementById('s-opt-visit')?.checked ? C.opt.visitFee : 0;
+  const hExtra = h>C.opt.sHBase ? (h-C.opt.sHBase)*fab.price*(C.opt.sHPct/100) : 0;
+  const total=r1000(yardsRaw*fab.price+fee+visit+hExtra);
+  const pleat = document.getElementById('s-pleat')?.value || '';
+  const hyung = document.getElementById('s-opt-hyung')?.value || '';
+  const open_ = document.getElementById('s-open')?.value || '';
+  const opts = [pleat, hyung, open_].filter(Boolean);
+  const visitLabel = document.getElementById('s-opt-visit')?.checked ? C.txt.visit : '';
+  const location = document.getElementById('s-location')?.value || '';
+  const allOpts = [...opts, visitLabel].filter(Boolean);
+  const nameStr = [location, fab.name, ...allOpts].filter(Boolean).join(' / ');
+  const heightNote = h>C.opt.sHBase ? ` · 기장${h}cm(+${h-C.opt.sHBase}cm)` : (h>0?` · 기장${h}cm`:'');
+  return {name:nameStr, price:total,
+    detail:`가로 ${w.toLocaleString()}mm · ${yards}야드${heightNote}`};
+}
+
+// ─── 암막커튼 ────────────────────────────────────────────────
+function initAmmak(){
+  const sel=document.getElementById('a-fabric');
+  sel.innerHTML=C.ammak.fabrics.map((f,i)=>`<option value="${i}">${f.name}</option>`).join('');
+  calcAmmak();
+}
+function getPanels(w){
+  if(!C.ammak.widthFees) return 1;
+  for(const f of C.ammak.widthFees) if(w>=f.minW && w<=f.maxW) return f.panels;
+  return C.ammak.widthFees[C.ammak.widthFees.length-1].panels;
+}
+function getAmmakFee(panels){
+  if(!C.ammak.widthFees) return 0;
+  const found = C.ammak.widthFees.find(f=>f.panels===panels);
+  return found ? found.fee : C.ammak.widthFees[C.ammak.widthFees.length-1].fee;
+}
+function heightSurchargeSokgji(h, fabricCost){
+  const {oHBase, oHStep, oHPct} = C.opt;
+  if(h<oHBase) return 0;
+  const steps = Math.floor((h-oHBase)/oHStep)+1;
+  return steps * fabricCost * (oHPct/100);
+}
+function calcAmmak(){
+  const w=+document.getElementById('a-width').value;
+  const h=+document.getElementById('a-height').value||0;
+  const fi=+document.getElementById('a-fabric').value;
+  if(!w||w<=0){ document.getElementById('a-result').style.display='none'; return; }
+  const fab=C.ammak.fabrics[fi];
+  const panels=getPanels(w);
+  const fee=getAmmakFee(panels);
+  const visit = document.getElementById('a-opt-visit')?.checked ? C.opt.visitFee : 0;
+  const fabricCost=panels*fab.price;
+  const hExtra=heightSurchargeSokgji(h, fabricCost);
+  const total=r1000(fabricCost+fee+visit+hExtra);
+  document.getElementById('a-panels').textContent=panels+'폭';
+  const hRow=document.getElementById('a-height-surcharge-row');
+  const hVal=document.getElementById('a-height-surcharge');
+  if(hRow&&hVal){ hRow.style.display=hExtra>0?'flex':'none'; hVal.textContent=won(hExtra); }
+  document.getElementById('a-total').textContent=won(total);
+  document.getElementById('a-result').style.display='block';
+}
+function makeAmmak(){
+  const w=+document.getElementById('a-width').value;
+  if(!w||w<=0){ alert('가로 사이즈를 입력해주세요.'); return null; }
+  const h=+document.getElementById('a-height').value||0;
+  const fi=+document.getElementById('a-fabric').value;
+  const fab=C.ammak.fabrics[fi];
+  const panels=getPanels(w);
+  const fee=getAmmakFee(panels);
+  const visit = document.getElementById('a-opt-visit')?.checked ? C.opt.visitFee : 0;
+  const fabricCost=panels*fab.price;
+  const hExtra=heightSurchargeSokgji(h, fabricCost);
+  const total=r1000(fabricCost+fee+visit+hExtra);
+  const pleat = document.getElementById('a-pleat')?.value || '';
+  const hyung = document.getElementById('a-opt-hyung')?.value || '';
+  const open_ = document.getElementById('a-open')?.value || '';
+  const opts = [pleat, hyung, open_].filter(Boolean);
+  const visitLabel = document.getElementById('a-opt-visit')?.checked ? C.txt.visit : '';
+  const location = document.getElementById('a-location')?.value || '';
+  const allOpts = [...opts, visitLabel].filter(Boolean);
+  const nameStr = [location, fab.name, panels+'폭', ...allOpts].filter(Boolean).join(' / ');
+  const heightNote = h>0 ? ` · 기장${h}cm` : '';
+  return {name:nameStr, price:total,
+    detail:`가로 ${w.toLocaleString()}mm · ${panels}폭${heightNote}`};
+}
+
+// ─── 나비주름 ────────────────────────────────────────────────
+function initNabi(){
+  const sel=document.getElementById('n-fabric');
+  sel.innerHTML=C.nabi.fabrics.map((f,i)=>`<option value="${i}">${f.name}</option>`).join('');
+  calcNabi();
+}
+function calcNabi(){
+  const type=document.getElementById('n-type').value;
+  const w=+document.getElementById('n-width').value;
+  const h=+document.getElementById('n-height').value||0;
+  const fi=+document.getElementById('n-fabric').value;
+  if(!w||w<=0){ document.getElementById('n-result').style.display='none'; return; }
+  const fab=C.nabi.fabrics[fi];
+  const raw= type==='소폭' ? (w+C.opt.nsAdd)*C.opt.nsFold/C.opt.nsWidth : w*C.opt.nlFold/C.opt.nlWidth;
+  const panels=nabiRound(raw);
+  const fee=getAmmakFee(panels);
+  const visit = document.getElementById('n-opt-visit')?.checked ? C.opt.visitFee : 0;
+  const fabricCost=panels*fab.price;
+  const hExtra=heightSurchargeSokgji(h, fabricCost);
+  const total=r1000(fabricCost+fee+visit+hExtra);
+  document.getElementById('n-type-r').textContent=type==='소폭'?C.txt.nSmall:C.txt.nLarge;
+  document.getElementById('n-panels').textContent=panels+'폭';
+  const hRow=document.getElementById('n-height-surcharge-row');
+  const hVal=document.getElementById('n-height-surcharge');
+  if(hRow&&hVal){ hRow.style.display=hExtra>0?'flex':'none'; hVal.textContent=won(hExtra); }
+  document.getElementById('n-total').textContent=won(total);
+  document.getElementById('n-result').style.display='block';
+}
+function makeNabi(){
+  const type=document.getElementById('n-type').value;
+  const w=+document.getElementById('n-width').value;
+  if(!w||w<=0){ alert('가로 사이즈를 입력해주세요.'); return null; }
+  const h=+document.getElementById('n-height').value||0;
+  const fi=+document.getElementById('n-fabric').value;
+  const fab=C.nabi.fabrics[fi];
+  const raw= type==='소폭' ? (w+C.opt.nsAdd)*C.opt.nsFold/C.opt.nsWidth : w*C.opt.nlFold/C.opt.nlWidth;
+  const panels=nabiRound(raw);
+  const fee=getAmmakFee(panels);
+  const visit = document.getElementById('n-opt-visit')?.checked ? C.opt.visitFee : 0;
+  const fabricCost=panels*fab.price;
+  const hExtra=heightSurchargeSokgji(h, fabricCost);
+  const total=r1000(fabricCost+fee+visit+hExtra);
+  const pleat = document.getElementById('n-pleat')?.value || '';
+  const hyung = document.getElementById('n-opt-hyung')?.value || '';
+  const open_ = document.getElementById('n-open')?.value || '';
+  const opts = [pleat, hyung, open_].filter(Boolean);
+  const visitLabel = document.getElementById('n-opt-visit')?.checked ? C.txt.visit : '';
+  const location = document.getElementById('n-location')?.value || '';
+  const allOpts = [...opts, visitLabel].filter(Boolean);
+  const nameStr = [location, fab.name, panels+'폭', ...allOpts].filter(Boolean).join(' / ');
+  const heightNote = h>0 ? ` · 기장${h}cm` : '';
+  return {name:nameStr, price:total,
+    detail:`가로 ${w.toLocaleString()}mm · ${panels}폭${heightNote}`};
+}
+
+// ─── 로만쉐이드 ──────────────────────────────────────────────
+function initRoman(){
+  if(!C.roman) C.roman = deepCopy(DEFAULT.roman);
+  const sel = document.getElementById('rm-fabric');
+  sel.innerHTML = C.roman.fabrics.map((f,i)=>`<option value="${i}">${f.name}</option>`).join('');
+  calcRoman();
+}
+function getRomanInstall(wcm){
+  for(const f of C.roman.fees) if(wcm>=f.minW && wcm<=f.maxW) return f.fee;
+  return C.roman.fees[C.roman.fees.length-1].fee;
+}
+function calcRomanCore(){
+  const rm = C.roman;
+  const w = +document.getElementById('rm-width').value;
+  const hRaw = +document.getElementById('rm-height').value;
+  const fi = +document.getElementById('rm-fabric').value;
+  if(!w||w<=0) return null;
+  const fab = rm.fabrics[fi];
+  if(!fab) return null;
+  const h = hRaw||C.roman.hs[0];
+  const wi = C.roman.ws.findIndex(x=>w<=x), hi = C.roman.hs.findIndex(x=>h<=x);
+  const cw = wi<0 ? 2 : wi, ch = hi<0 ? 2 : hi;
+  const basePrice = fab.table[ch*3+cw];
+  const tableSize = `${C.roman.ws[cw]}×${C.roman.hs[ch]}`;
+  if(!basePrice) return {missing:`${fab.name} ${tableSize}`};
+  const wSteps = Math.ceil(Math.max(0, w-C.roman.ws[2]) / rm.wStep);
+  const hSteps = Math.ceil(Math.max(0, h-C.roman.hs[2]) / rm.hStep);
+  const wExtra = wSteps * rm.wPrice;
+  const hExtra = hSteps * rm.hPrice;
+  const combo = rm.comboPrice;  // 콤비줄은 항상 포함
+  const install = getRomanInstall(w);
+  const visit = document.getElementById('rm-opt-visit')?.checked ? C.opt.visitFee : 0;
+  const total = r1000(basePrice + wExtra + hExtra + combo + install + visit);
+  return {fab, w, h, tableSize, basePrice, wExtra, hExtra, wSteps, hSteps, combo, install, visit, total};
+}
+function calcRoman(){
+  const d = calcRomanCore();
+  document.getElementById('rm-missing').textContent = d?.missing ? `${d.missing} 가격이 없습니다. 관리자 설정에서 입력해 주세요.` : '';
+  if(!d || d.missing){ document.getElementById('rm-result').style.display='none'; return; }
+  document.getElementById('rm-base-label').textContent = `표 가격 (${d.tableSize})`;
+  document.getElementById('rm-base').textContent = won(d.basePrice);
+  const wr=document.getElementById('rm-wextra-row');
+  const hr=document.getElementById('rm-hextra-row');
+  document.getElementById('rm-wextra').textContent = won(d.wExtra)+` (+${d.wSteps}×${C.roman.wStep}cm)`;
+  document.getElementById('rm-hextra').textContent = won(d.hExtra)+` (+${d.hSteps}×${C.roman.hStep}cm)`;
+  if(wr) wr.style.display = d.wExtra>0 ? 'flex' : 'none';
+  if(hr) hr.style.display = d.hExtra>0 ? 'flex' : 'none';
+  document.getElementById('rm-install').textContent = won(d.install);
+  [['combo',d.combo],['visit',d.visit]].forEach(([k,v])=>{
+    document.getElementById(`rm-${k}-row`).style.display = v>0 ? 'flex' : 'none';
+    document.getElementById(`rm-${k}-cost`).textContent = won(v);
+  });
+  document.getElementById('rm-total').textContent = won(d.total);
+  document.getElementById('rm-result').style.display = 'block';
+}
+function makeRoman(){
+  const d = calcRomanCore();
+  if(!d){ alert('가로 사이즈를 입력해주세요.'); return null; }
+  if(d.missing){ alert(`${d.missing} 가격이 없습니다. 관리자 설정에서 입력해 주세요.`); return null; }
+  const location = document.getElementById('rm-location')?.value||'';
+  const visit = document.getElementById('rm-opt-visit')?.checked ? C.txt.visit : '';
+  const nameStr = [location, tabLabel(TAB_DEFS.find(x=>x.key==='roman')), d.fab.name, visit].filter(Boolean).join(' / ');
+  return {name:nameStr, price:d.total,
+    detail:`${d.w}×${d.h}cm`};
+}
+
+// ─── 블라인드 ────────────────────────────────────────────────
+function initBlind(){ updateBlindSelect(); updateBlindFabric(); renderBlindOpts(); calcBlind(); }
+function onBlindTypeChange(){ updateBlindFabric(); renderBlindOpts(); calcBlind(); }
+function blindLabel(t){ return C.blind.labels?.[t] || t; }
+function tabLabel(def){ return C.tabNames?.[def.key] || def.label; }
+function updateBlindSelect(){
+  const sel = document.getElementById('b-type');
+  const cur = sel.value;
+  sel.innerHTML = (C.blindOrder||Object.keys(C.blind.fabrics))
+    .map(t=>`<option value="${t}">${blindLabel(t)}</option>`).join('');
+  if(cur && [...sel.options].some(o=>o.value===cur)) sel.value=cur;
+}
+function updateBlindFabric(){
+  const type=document.getElementById('b-type').value;
+  const sel=document.getElementById('b-fabric');
+  const list=C.blind.fabrics[type]||[];
+  sel.innerHTML=list.map((f,i)=>`<option value="${i}">${f.name}</option>`).join('');
+}
+function renderBlindOpts(){
+  const type=document.getElementById('b-type').value;
+  const extras=C.blind.extras[type]||[];
+  const el=document.getElementById('b-opts');
+  if(!extras.length){ el.innerHTML='<div style="color:#aaa;font-size:12.5px">부가서비스 없음</div>'; return; }
+  el.innerHTML=extras.map(e=>{
+    const needQty=(e.unit==='개'||e.unit==='창');
+    return `<div class="opt-item">
+      <input type="checkbox" id="ex-${e.id}" onchange="calcBlind()">
+      <label for="ex-${e.id}">${e.name}<span style="color:#888;font-size:11.5px"> (${e.unit}당 ${e.price.toLocaleString()}원)</span></label>
+      ${needQty?`<input type="number" class="opt-qty" id="exq-${e.id}" value="1" min="1" oninput="calcBlind()" placeholder="수량">`:''}
+    </div>`;
+  }).join('');
+}
+function getBlindInstallFee(wcm){
+  for(const f of C.blind.fees) if(wcm>=(f.minW||0) && wcm<=f.maxW) return f.fee;
+  return C.blind.fees[C.blind.fees.length-1].fee;
+}
+function calcBlindCore(){
+  const type=document.getElementById('b-type').value;
+  const wcm=+document.getElementById('b-width').value;
+  const hcm=+document.getElementById('b-height').value;
+  const fi=+document.getElementById('b-fabric').value;
+  if(!wcm||wcm<=0||!hcm||hcm<=0) return null;
+  const ti=C.blind.typeInfo[type];
+  const fab=C.blind.fabrics[type]?.[fi];
+  if(!fab) return null;
+  const effH=ti.baseH?Math.max(hcm,ti.baseH):hcm;
+  const rawCov=ceil1((wcm/100)*(effH/100)*ti.cov);
+  const cov=Math.max(rawCov, ti.minCov??2);
+  const fabCost=cov*fab.price;
+  const install=getBlindInstallFee(wcm);
+  const extras=C.blind.extras[type]||[];
+  let extraCost=0, extraNames=[];
+  extras.forEach(e=>{
+    const cb=document.getElementById('ex-'+e.id);
+    if(cb&&cb.checked){
+      const qel=document.getElementById('exq-'+e.id);
+      const qty=qel?+qel.value||1:1;
+      let cost=0;
+      if(e.unit==='m')     cost=Math.ceil(wcm/100)*e.price;
+      else if(e.unit==='회배') cost=cov*e.price;
+      else                 cost=qty*e.price;
+      extraCost+=cost; extraNames.push(e.name);
+    }
+  });
+  const visitCost = document.getElementById('b-opt-visit')?.checked ? C.opt.visitFee : 0;
+  return {type,fab,cov,fabCost,install,extraCost,extraNames,visitCost,total:r1000(fabCost+install+extraCost+visitCost),wcm,hcm};
+}
+function calcBlind(){
+  const d=calcBlindCore();
+  if(!d){ document.getElementById('b-result').style.display='none'; return; }
+  document.getElementById('b-cov').textContent=d.cov+'회배';
+  document.getElementById('b-fab-cost').textContent=won(Math.round(d.fabCost));
+  document.getElementById('b-install').textContent=won(d.install);
+  document.getElementById('b-extra').textContent=won(Math.round(d.extraCost));
+  document.getElementById('b-total').textContent=won(d.total);
+  document.getElementById('b-result').style.display='block';
+}
+function makeBlind(){
+  const d=calcBlindCore();
+  if(!C.blind.fabrics[document.getElementById('b-type').value]?.length){ alert('이 종류는 단가가 없습니다. 관리자 설정에서 단가를 먼저 추가해 주세요.'); return null; }
+  if(!d){ alert('가로/세로 사이즈를 입력해주세요.'); return null; }
+  const handle = document.getElementById('b-handle')?.value || '';
+  const extraParts = [...d.extraNames];
+  if(handle) extraParts.push(handle);
+  let det=`${d.wcm}×${d.hcm}cm · 회배 ${d.cov}`;
+  if(extraParts.length) det+=' · '+extraParts.join(', ');
+  const location = document.getElementById('b-location')?.value || '';
+  const nameParts = [location, blindLabel(d.type), d.fab.name].filter(Boolean);
+  if(handle) nameParts.push(handle);
+  if(d.visitCost) nameParts.push(C.txt.visit);
+  return {name:nameParts.join(' / '), price:d.total, detail:det};
+}
+
+// ─── 전동레일 ────────────────────────────────────────────────
+function initRail(){
+  const sel=document.getElementById('r-type');
+  sel.innerHTML=C.rail.items.map((it,i)=>`<option value="${i}">${it.name}</option>`).join('');
+  calcRail();
+}
+function calcRail(){
+  const i=+document.getElementById('r-type').value;
+  const qty=+document.getElementById('r-qty').value||1;
+  if(!C.rail.items[i]) return;
+  const it=C.rail.items[i];
+  const total=r1000(it.price*qty);
+  document.getElementById('r-unit').textContent=won(it.price);
+  document.getElementById('r-qty-r').textContent=qty+'개';
+  document.getElementById('r-total').textContent=won(total);
+  document.getElementById('r-result').style.display='block';
+}
+function makeRail(){
+  const i=+document.getElementById('r-type').value;
+  const qty=+document.getElementById('r-qty').value||1;
+  if(!C.rail.items[i]){ alert('레일을 선택해주세요.'); return null; }
+  const it=C.rail.items[i];
+  return {title:it.name, name:`${tabLabel(TAB_DEFS.find(x=>x.key==='rail'))} - ${it.name}`, price:it.price*qty, detail:`단가 ${won(it.price)} × ${qty}개`};
+}
+
+// ─── 부자재 ─────────────────────────────────────────────────
+function initParts(){
+  if(!C.parts) C.parts={items:[]};
+  const sel=document.getElementById('p-type');
+  if(!sel) return;
+  sel.innerHTML=C.parts.items.map((it,i)=>`<option value="${i}">${it.name} (${it.price.toLocaleString()}원)</option>`).join('');
+  calcParts();
+}
+function calcParts(){
+  if(!C.parts) return;
+  const i=+document.getElementById('p-type').value;
+  const qty=+document.getElementById('p-qty').value||1;
+  if(!C.parts.items[i]) return;
+  const it=C.parts.items[i];
+  const total=r1000(it.price*qty);
+  document.getElementById('p-unit').textContent=won(it.price);
+  document.getElementById('p-qty-r').textContent=qty+'개';
+  document.getElementById('p-total').textContent=won(total);
+  document.getElementById('p-result').style.display='block';
+}
+function makeParts(){
+  if(!C.parts||!C.parts.items.length){ alert('부자재를 먼저 관리자 설정에서 추가해주세요.'); return null; }
+  const i=+document.getElementById('p-type').value;
+  const qty=+document.getElementById('p-qty').value||1;
+  if(!C.parts.items[i]){ alert('제품을 선택해주세요.'); return null; }
+  const it=C.parts.items[i];
+  const location=document.getElementById('p-location')?.value||'';
+  const total=r1000(it.price*qty);
+  const nameStr=[location,it.name].filter(Boolean).join(' / ');
+  return {name:nameStr, price:total, detail:`단가 ${won(it.price)} × ${qty}개`};
+}
+
+// ─── ADD QUOTE ───────────────────────────────────────────────
+function addQuote(t){
+  const makers={sokji:makeSokji, ammak:makeAmmak, nabi:makeNabi, roman:makeRoman, blind:makeBlind, rail:makeRail, parts:makeParts};
+  const q=makers[t]();
+  const kind={sokji:'속지커튼', ammak:'겉지커튼', nabi:'겉지커튼'}[t];
+  if(!q) return;
+  if(kind) q.kind=kind;
+  const memo = document.getElementById(t+'-memo');
+  q.memo = memo.value.trim();
+  q.loc = document.getElementById({sokji:'s',ammak:'a',nabi:'n',roman:'rm',blind:'b',parts:'p'}[t]+'-location')?.value || '';
+  memo.value = '';
+  if(t==='roman' || t==='blind'){
+    const box = document.getElementById(t+'-joined'), prev = lastOfTab(t);
+    q.tab = t;
+    q.win = box.checked && prev ? prev.win : Date.now()+'-'+Math.random();
+    box.checked = false;
+  }
+  quotes.push(q); renderQuotes();
+}
+
+// ─── ADMIN PANEL ─────────────────────────────────────────────
+// 관리자 비밀번호
+const ADMIN_PW = '1234'; // 기본 비밀번호
+function openAdmin(){
+  const pw = prompt('관리자 비밀번호를 입력하세요');
+  if(pw === null) return;
+  const saved = localStorage.getItem('adminPw') || ADMIN_PW;
+  if(pw !== saved){ alert('비밀번호가 틀렸습니다.'); return; }
+  document.getElementById('admin-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+  renderAdmin();
+}
+function closeAdmin(){ document.getElementById('admin-panel').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); }
+
+// 10분 미사용시 견적 초기화 + sessionStorage로 유지
+function idleMs(){ return (C?.opt?.idleMin ?? 10)*60*1000; }
+let idleTimer, lastActive = Date.now();
+function resetAllInputs(){
+  document.querySelectorAll('.tab-content input, .tab-content select, #quote-footer input').forEach(el=>{
+    if(el.tagName==='SELECT') el.selectedIndex = 0;
+    else if(el.type==='checkbox' || el.type==='radio') el.checked = el.defaultChecked;
+    else el.value = el.defaultValue;
+    el.dispatchEvent(new Event('input'));
+    el.dispatchEvent(new Event('change'));
+  });
+}
+function clearIdleQuote(){
+  quotes = [];
+  resetAllInputs();
+  resetPay();
+  renderQuotes();
+  localStorage.removeItem('quoteData');
+  localStorage.removeItem('quoteTime');
+}
+// 화면이 꺼지면 타이머가 멈추므로 돌아왔을 때 실제 지난 시간으로 확인
+function checkIdle(){
+  if(Date.now()-lastActive < idleMs()) return;
+  lastActive = Date.now();
+  clearIdleQuote();
+}
+function markActive(){
+  checkIdle();
+  const now = Date.now();
+  if(quotes.length && now-lastActive > 1000) localStorage.setItem('quoteTime', now);
+  lastActive = now;
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(checkIdle, idleMs());
+}
+['click','touchstart','keydown','input','scroll'].forEach(e=> document.addEventListener(e, ev=>{ if(ev.isTrusted) markActive(); }, {passive:true, capture:true}));
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkIdle(); });
+window.addEventListener('pageshow', checkIdle);
+markActive();
+
+function saveQuotes(){
+  localStorage.setItem('quoteData', JSON.stringify(quotes));
+  localStorage.setItem('quoteTime', Date.now());
+}
+function loadQuotes(){
+  try{
+    const t = parseInt(localStorage.getItem('quoteTime')||'0');
+    const d = localStorage.getItem('quoteData');
+    if(d && Date.now()-t < idleMs()) quotes = JSON.parse(d);
+    else { localStorage.removeItem('quoteData'); localStorage.removeItem('quoteTime'); localStorage.removeItem('quotePay'); quotes=[]; }
+  } catch(e){ quotes=[]; }
+}
+
+function renderAdmin(){
+  const el=document.getElementById('admin-body');
+  el.innerHTML=`
+  ${admShop()}
+  ${admTabOrder()}
+  ${admSokji()}
+  ${admAmmak()}
+  ${admNabi()}
+  ${admBlind()}
+  ${admRoman()}
+  ${admRail()}
+  ${admParts()}
+  ${admBasics()}
+  <div class="adm-sec">
+    <div style="margin-bottom:10px">
+      <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:6px;">관리자 비밀번호 변경</div>
+      <div style="display:flex;gap:7px">
+        <input type="password" id="new-pw" placeholder="새 비밀번호" style="flex:1;padding:7px 10px;border:1.5px solid #d8dde5;border-radius:6px;font-size:13px;">
+        <button class="btn btn-primary" onclick="changePw()">변경</button>
+      </div>
+    </div>
+    <button class="btn btn-secondary" onclick="resetC()" style="width:100%">⚠ 모든 설정 초기화</button>
+  </div>`;
+}
+
+function admFabricRows(key, arr, unitLabel, extraCb){
+  return arr.map((f,i)=>`
+  <div class="pi">
+    <input type="text" value="${esc(f.name)}" onchange="C.${key}[${i}].name=this.value;saveC();initAll()">
+    <input type="number" value="${f.price}" onchange="C.${key}[${i}].price=+this.value||0;saveC();initAll()">
+    <span class="unit">${unitLabel}</span>
+    <button class="btn btn-danger" onclick="${extraCb||''}C.${key}.splice(${i},1);saveC();initAll();renderAdmin()">삭제</button>
+  </div>`).join('');
+}
+
+function admTabOrder(){
+  const order = C.tabOrder || DEFAULT.tabOrder;
+  return `<div class="adm-sec">
+  <h3>탭 이름·순서</h3>
+  ${order.map((key,i)=>{
+    const def = TAB_DEFS.find(d=>d.key===key);
+    if(!def) return '';
+    return `<div class="pi" data-dl="tabOrder" data-di="${i}" style="justify-content:space-between;">
+      ${dragHandle()}
+      <input type="text" aria-label="탭 이름" placeholder="${def.label}" value="${tabLabel(def)}" onchange="renameTab('${key}',this.value)">
+      <div style="display:flex;gap:4px;">
+        <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveTabOrder(${i},-1)">▲</button>
+        <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveTabOrder(${i},1)">▼</button>
+      </div>
+    </div>`;
+  }).join('')}
+  </div>`;
+}
+function moveTabOrder(i,dir){
+  if(moveArr(C.tabOrder,i,dir)){ saveC(); renderTabs(); renderAdmin(); }
+}
+
+// ─── 전체 설정 ───────────────────────────────────────────────
+const openFolds = new Set();
+function escA(v){ return String(v ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function cleanName(v){ return v.replace(/[<>"&]/g,'').replace(/\s*\/\s*/g,'·').trim(); }
+function fold(id, title, body){
+  return `<details class="fold" ${openFolds.has(id)?'open':''} ontoggle="if(typeof openFolds!=='undefined') this.open?openFolds.add('${id}'):openFolds.delete('${id}')"><summary>${title}</summary>${body}</details>`;
+}
+function getPath(root, path){ return path.split('.').reduce((o,k)=>o?.[k], root); }
+function putPath(path, v){ const k = path.split('.'), last = k.pop(); getPath(C, k.join('.'))[last] = v; }
+function refreshCalc(){
+  saveC(); applySettings();
+  calcSokji(); calcAmmak(); calcNabi(); calcRoman(); renderBlindOpts(); calcBlind(); calcRail(); calcParts();
+  renderJoinOptions();
+  if(quotes.length) renderQuotes();
+}
+// 숫자: 비우거나 잘못 적으면 원래 값으로 되돌림. min보다 작으면 거절
+function setNum(el, path, min){
+  const v = el.value.trim()==='' ? getPath(DEFAULT, path) : +el.value;
+  if(!Number.isFinite(v) || v<min){ alert(min>0 ? '0보다 큰 숫자를 적어주세요.' : '숫자를 다시 확인해주세요.'); el.value = getPath(C, path); return; }
+  putPath(path, v); el.value = v; refreshCalc();
+}
+function setText(el, path){
+  const v = el.value.trim() ? el.value : getPath(DEFAULT, path);
+  putPath(path, v); el.value = v; refreshCalc();
+}
+function setName(el, path){ el.value = cleanName(el.value); setText(el, path); }
+function setLines(el, path){
+  const v = [...new Set(el.value.split('\n').map(cleanName).filter(Boolean))];
+  putPath(path, v); el.value = v.join('\n'); refreshCalc();
+}
+function numRow(label, path, unit, min=0){
+  return `<label class="set-row"><span>${label}</span><input type="number" step="any" inputmode="decimal" data-set="${path}" value="${getPath(C,path)}" onchange="setNum(this,'${path}',${min})"><em>${unit}</em></label>`;
+}
+function textRow(label, path, setter='setText'){
+  return `<label class="set-row wide"><span>${label}</span><input type="text" data-set="${path}" value="${escA(getPath(C,path))}" onchange="${setter}(this,'${path}')"></label>`;
+}
+function areaRow(label, path, rows, setter='setText'){
+  const v = getPath(C,path);
+  return `<label class="set-row area"><span>${label}</span><textarea rows="${rows}" data-set="${path}" onchange="${setter}(this,'${path}')">${escA(Array.isArray(v)?v.join('\n'):v)}</textarea></label>`;
+}
+function setRowField(el, path, i, field, name){ const v = name ? cleanName(el.value) : el.value.trim(); el.value = v; getPath(C,path)[i][field] = v; refreshCalc(); }
+function delRow(path, i){ getPath(C,path).splice(i,1); refreshCalc(); renderAdmin(); }
+function addRow(path, row){ getPath(C,path).push(row); saveC(); renderAdmin(); }
+function admBasics(){
+  const W = C.roman.ws, H = C.roman.hs, P = 0.0001;
+  return `<div class="adm-sec"><h3>그 밖의 모든 설정</h3>
+  <div style="font-size:12px;color:#666;margin-bottom:8px;">제목을 누르면 펼쳐집니다. 칸을 비우면 처음 값으로 돌아갑니다.</div>
+  ${fold('money','금액·할인·계약금',
+    numRow('출장비','opt.visitFee','원')+numRow('할인 (개당)','opt.discPer','원')+numRow('직접 걸기 할인 (커튼 1개당)','opt.hangOff','원')+
+    `<label class="set-row"><span>직접 거는 커튼도 개당 할인 같이 받기</span><input type="checkbox" class="set-check" ${C.opt.hangWithDisc?'checked':''} onchange="C.opt.hangWithDisc=this.checked;saveC();renderQuotes()"></label>`+numRow('부가세','opt.vatPct','%')+
+    numRow('계약금 비율','opt.depPct','%')+numRow('계약금 끊는 단위','opt.depUnit','원',P)+numRow('금액 반올림 단위','opt.roundUnit','원',P)+
+    numRow('자동 초기화','opt.idleMin','분',P))}
+  ${fold('lists','선택 목록 (위치·개폐·손잡이·밑단)',
+    areaRow('설치 위치 (한 줄에 하나)','lists.loc',8,'setLines')+areaRow('개폐 방식 (한 줄에 하나)','lists.open',3,'setLines')+
+    areaRow('손잡이 방향 (한 줄에 하나)','lists.handle',3,'setLines')+
+    `<h4>형상기억·밑단 선택</h4>`+C.lists.hyung.map((x,i)=>`<div class="set-pair">
+      <input type="text" aria-label="선택칸 이름" placeholder="선택칸에 보이는 이름" value="${escA(x.label)}" onchange="setRowField(this,'lists.hyung',${i},'label',true)">
+      <input type="text" aria-label="견적서 글자" placeholder="견적서에 나오는 글자" value="${escA(x.out)}" onchange="setRowField(this,'lists.hyung',${i},'out',true)">
+      <button class="btn btn-danger" onclick="delRow('lists.hyung',${i})">삭제</button></div>`).join('')+
+    `<button class="btn btn-primary" onclick="addRow('lists.hyung',{label:'새 항목',out:'새 항목'})">추가</button>`)}
+  ${fold('names','제품·옵션 이름',
+    textRow('출장비','txt.visit','setName')+textRow('연창','txt.joined','setName')+textRow('직접 걸기','txt.hang','setName')+textRow('손잡이','txt.handle','setName')+
+    textRow('속지 주름','txt.sPleat','setName')+textRow('암막 주름','txt.aPleat','setName')+textRow('나비주름 주름','txt.nPleat','setName')+
+    textRow('나비 소폭','txt.nSmall','setName')+textRow('나비 대폭','txt.nLarge','setName'))}
+  ${fold('quote','고객 견적서 글자',
+    textRow('제목','txt.qTitle')+textRow('고객명 뒤','txt.qNamed')+textRow('부가세 안내','txt.qVat')+textRow('할인 안내','txt.qDisc')+
+    textRow('결제 제목','txt.qPay')+textRow('총금액','txt.qTotal')+textRow('계약금','txt.qDeposit')+textRow('잔금','txt.qBalance')+textRow('예금주','txt.qHolder')+textRow('QR 안내','txt.qQr')+areaRow('결제 안내문','txt.qPayNote',3)+
+    textRow('계약일','txt.qDate')+textRow('시공주소','txt.qAddr')+textRow('담당자','txt.qManager')+textRow('AS 제목','txt.qAs')+
+    C.txt.as.map((x,i)=>`<div class="set-pair as">
+      <input type="text" aria-label="AS 구분" placeholder="구분" value="${escA(x.k)}" onchange="setRowField(this,'txt.as',${i},'k')">
+      <textarea rows="3" aria-label="AS 내용" placeholder="내용" onchange="setRowField(this,'txt.as',${i},'v')">${escA(x.v)}</textarea>
+      <button class="btn btn-danger" onclick="delRow('txt.as',${i})">삭제</button></div>`).join('')+
+    `<button class="btn btn-primary" onclick="addRow('txt.as',{k:'',v:''})">AS 항목 추가</button>`+areaRow('AS 마지막 안내문','txt.qAsNote',3))}
+  ${fold('sms','문자 내용', areaRow('{총액}처럼 괄호로 된 글자는 보낼 때 실제 값으로 바뀝니다. 쓸 수 있는 것: {상호} {총액} {계약금} {잔금} {은행} {계좌} {예금주} {전화} {결제} {안내}','txt.sms',14))}
+  ${fold('formula','계산 공식 (바꾸면 금액이 달라집니다)',
+    `<h4>속지커튼: (가로 + 여유) × 배수 ÷ 야드폭 = 야드수</h4>`+numRow('여유','opt.sAdd','mm')+numRow('배수','opt.sFold','배',P)+numRow('야드폭','opt.sYard','mm',P)+
+    numRow('기장 추가 기준','opt.sHBase','cm 초과')+numRow('1cm마다 원단가의','opt.sHPct','%')+
+    `<h4>암막·나비주름 기장 추가</h4>`+numRow('기준','opt.oHBase','cm 이상')+numRow('단위','opt.oHStep','cm마다',P)+numRow('원단값의','opt.oHPct','%')+
+    `<h4>나비 소폭: (가로 + 여유) × 배수 ÷ 원단폭 = 폭수</h4>`+numRow('여유','opt.nsAdd','mm')+numRow('배수','opt.nsFold','배',P)+numRow('원단폭','opt.nsWidth','mm',P)+
+    `<h4>나비 대폭: 가로 × 배수 ÷ 원단폭 = 폭수</h4>`+numRow('배수','opt.nlFold','배',P)+numRow('원단폭','opt.nlWidth','mm',P)+numRow('폭수 올림 기준 (소수점)','opt.nUp','이상')+
+    `<h4>로만쉐이드 가격표 사이즈</h4>`+
+    [['ws','가로',W],['hs','세로',H]].map(([k,l,a])=>`<div class="set-row"><span>${l} (cm)</span>${a.map((v,i)=>`<input type="number" aria-label="${l} ${i+1}번째" value="${v}" onchange="setRomanSize('${k}',${i},this)">`).join('')}</div>`).join(''))}
+  ${fold('ui','계산기 화면 글자', [...uiNodes.keys()].map(k=>`<label class="set-row wide"><span>${escA(k)}</span><input type="text" data-ui="${escA(k)}" placeholder="${escA(k)}" value="${escA(C.ui[k]||'')}" onchange="setUiText(this)"></label>`).join(''))}
+  </div>`;
+}
+function setRomanSize(k, i, el){
+  const a = [...C.roman[k]]; a[i] = +el.value;
+  if(!(a[0]>0 && a[0]<a[1] && a[1]<a[2])){ alert('작은 사이즈부터 큰 순서로 적어주세요.'); el.value = C.roman[k][i]; return; }
+  C.roman[k] = a; refreshCalc(); renderAdmin();
+}
+// 화면에 고정된 글자: 원래 글자 → 그 글자가 들어 있는 자리들
+const uiNodes = new Map();
+function collectUiText(){
+  const sel = ['label:not([id]):not(.visit-label)','.opts-title','.card-title','.sub-tab','.btn-add','.result-row > span:first-child:not([id])','.contract-row > span:first-child:not([id])','.grand-total > span:first-child','.print-area button','#vat-info'];
+  document.querySelectorAll('.main').forEach(root=>root.querySelectorAll(sel.join(',')).forEach(el=>{
+    el.childNodes.forEach(n=>{
+      const k = n.nodeType===3 && n.nodeValue.trim();
+      if(!k) return;
+      if(!uiNodes.has(k)) uiNodes.set(k,[]);
+      uiNodes.get(k).push(n);
+    });
+  }));
+}
+function setUiText(el){
+  const k = el.dataset.ui, v = el.value.trim();
+  if(v && v!==k) C.ui[k] = v; else delete C.ui[k];
+  refreshCalc();
+}
+function fillSelect(id, items, blank=true){
+  const sel = document.getElementById(id), cur = sel.value;
+  sel.innerHTML = (blank?'<option value="">선택안함</option>':'') + items.map(([v,l])=>`<option value="${escA(v)}">${escA(l)}</option>`).join('');
+  if([...sel.options].some(o=>o.value===cur)) sel.value = cur;
+}
+function applySettings(){
+  const {lists:L, txt:T, opt:O} = C, same = a => a.map(v=>[v,v]);
+  ['s','a','n','rm','b','p'].forEach(k=>fillSelect(k+'-location', same(L.loc)));
+  ['s','a','n'].forEach(k=>{
+    fillSelect(k+'-opt-hyung', L.hyung.map(x=>[x.out||x.label, x.label||x.out]));
+    fillSelect(k+'-open', same(L.open));
+    document.getElementById(k+'-pleat').value = T[k+'Pleat'];
+    document.getElementById(k+'-pleat-text').textContent = T[k+'Pleat']+' (고정)';
+  });
+  fillSelect('b-handle', L.handle.map(v=>[`${T.handle}: ${v}`, v]));
+  fillSelect('n-type', [['소폭',T.nSmall],['대폭',T.nLarge]], false);
+  document.querySelectorAll('.visit-label').forEach(e=>{ e.textContent = `${T.visit} (${won(O.visitFee)})`; });
+  document.getElementById('rm-visit-label').textContent = T.visit;
+  document.getElementById('vat-label').textContent = `부가세 ${O.vatPct}%`;
+  document.getElementById('ct-vat-label').textContent = `부가세(${O.vatPct}%)`;
+  uiNodes.forEach((nodes,k)=>nodes.forEach(n=>{ n.nodeValue = C.ui[k] || k; }));
+}
+// 블라인드 종류별 부가서비스와 계산 기준
+function admBlindType(type){
+  const base = 'C.blind.typeInfo', ti = C.blind.typeInfo[type];
+  const num = (l,f,u,min)=>`<label class="set-row"><span>${l}</span><input type="number" step="any" inputmode="decimal" aria-label="${l}" value="${ti[f]??''}" onchange="setBlindRule('${type}','${f}',this,${min})"><em>${u}</em></label>`;
+  return num('기본 세로','baseH','cm',0)+num('최소 회배','minCov','회배',0)+num('회배 배수','cov','배',0.0001)+
+  `<h4>부가서비스</h4>`+C.blind.extras[type].map((e,i)=>`<div class="set-pair ex">
+    <input type="text" aria-label="부가서비스 이름" value="${escA(e.name)}" onchange="setExtra('${type}',${i},'name',this)">
+    <input type="number" aria-label="부가서비스 가격" value="${e.price}" onchange="setExtra('${type}',${i},'price',this)">
+    <select aria-label="부가서비스 단위" onchange="setExtra('${type}',${i},'unit',this)">${['개','창','m','회배'].map(u=>`<option value="${u}" ${u===e.unit?'selected':''}>원/${u}</option>`).join('')}</select>
+    <button class="btn btn-danger" onclick="C.blind.extras['${type}'].splice(${i},1);refreshCalc();renderAdmin()">삭제</button></div>`).join('')+
+  `<button class="btn btn-primary" onclick="C.blind.extras['${type}'].push({id:'x'+Date.now(),name:'새 부가서비스',unit:'개',price:0});refreshCalc();renderAdmin()">부가서비스 추가</button>`;
+}
+function setBlindRule(type, f, el, min){
+  const v = el.value.trim()==='' ? (DEFAULT.blind.typeInfo[type]||{cov:1,baseH:150,minCov:1.5})[f] : +el.value;
+  if(!Number.isFinite(v) || v<min){ alert('숫자를 다시 확인해주세요.'); el.value = C.blind.typeInfo[type][f]; return; }
+  C.blind.typeInfo[type][f] = v; el.value = v; refreshCalc();
+}
+function setExtra(type, i, f, el){
+  const e = C.blind.extras[type][i];
+  if(f==='name'){ const v = cleanName(el.value).replace(/,/g,' '); if(v) e.name = v; el.value = e.name; }
+  else e[f] = f==='price' ? +el.value||0 : el.value;
+  refreshCalc();
+}
+function addBlindType(){
+  const n = cleanName(document.getElementById('nbt-name').value);
+  if(!n){ alert('블라인드 종류 이름을 입력하세요'); return; }
+  const k = 'type'+Date.now();
+  C.blind.typeInfo[k] = {cov:1, baseH:150, minCov:1.5}; C.blind.fabrics[k] = []; C.blind.extras[k] = [];
+  (C.blind.labels ||= {})[k] = n;
+  C.blindOrder.push(k); saveC(); initBlind(); renderAdmin();
+}
+function removeBlindType(i){
+  const t = C.blindOrder[i];
+  if(C.blindOrder.length<2){ alert('종류가 하나는 있어야 합니다.'); return; }
+  if(!confirm(`${blindLabel(t)}을(를) 삭제할까요?\n바로 아래 '지운 종류'에서 되살릴 수 있습니다.`)) return;
+  trashBlindType(t); saveC(); initBlind(); renderAdmin();
+}
+function trashBlindType(t){
+  const B = C.blind;
+  if(!C.blindOrder.includes(t)) return;
+  C.blindOrder = C.blindOrder.filter(x=>x!==t);
+  B.trash[t] = {name:blindLabel(t), typeInfo:B.typeInfo[t], fabrics:B.fabrics[t], extras:B.extras[t]};
+  if(!B.removed.includes(t)) B.removed.push(t);
+  ['typeInfo','fabrics','extras','labels'].forEach(k=>{ if(B[k]) delete B[k][t]; });
+}
+function restoreBlindType(t){
+  const B = C.blind, x = B.trash[t];
+  B.typeInfo[t] = x.typeInfo || {cov:1, baseH:150, minCov:1.5}; B.fabrics[t] = x.fabrics || []; B.extras[t] = x.extras || [];
+  if(x.name!==t) (B.labels ||= {})[t] = x.name;
+  B.removed = B.removed.filter(k=>k!==t); delete B.trash[t];
+  C.blindOrder.push(t); saveC(); initBlind(); renderAdmin();
+}
+function admBlindTrash(){
+  const list = Object.entries(C.blind.trash);
+  return list.length ? fold('trash', `지운 종류 (${list.length}개)`, list.map(([t,x])=>`<div class="set-row"><span>${x.name}</span><button class="btn btn-primary" onclick="restoreBlindType('${t}')">되살리기</button></div>`).join('')) : '';
+}
+
+function setAccount(i, k, el){
+  const v = el.value.trim();
+  if(k==='label' && !v){ el.value = C.accounts[i].label; return; }
+  C.accounts[i][k] = v; el.value = v; saveC(); renderPay();
+}
+async function setQr(i, el){
+  const file = el.files[0]; if(!file) return;
+  const url = URL.createObjectURL(file);
+  try{
+    const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, 800/Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth*k); c.height = Math.round(img.naturalHeight*k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+    const png = c.toDataURL('image/png'), before = C.accounts[i].qr;
+    C.accounts[i].qr = png.length < 400000 ? png : c.toDataURL('image/jpeg',0.9);
+    try{ saveC(); }catch(e){ C.accounts[i].qr = before; alert('사진을 저장할 공간이 부족합니다.'); return; }
+    renderPay(); renderAdmin();
+  }catch(e){ alert('이 사진은 열 수 없습니다. QR 화면을 캡처한 사진으로 다시 올려주세요.'); }
+  finally{ URL.revokeObjectURL(url); }
+}
+function addAccount(){ C.accounts.push({label:'새 계좌', bank:'', account:'', holder:C.shop.holder}); saveC(); renderPay(); renderAdmin(); }
+function removeAccount(i){
+  if(C.accounts.length<2){ alert('계좌가 하나는 있어야 합니다.'); return; }
+  if(!confirm(`${C.accounts[i].label} 계좌를 삭제할까요?`)) return;
+  C.accounts.splice(i,1); saveC(); resetPay(); renderAdmin();
+}
+function admShop(){
+  if(!C.shop) C.shop=deepCopy(DEFAULT.shop);
+  return `<div class="adm-sec">
+  <h3>업체 정보</h3>
+  <div class="pi" style="flex-direction:column;align-items:stretch;gap:7px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="unit" style="width:70px;flex-shrink:0;">업체명</span>
+      <input type="text" value="${esc(C.shop.name)}" onchange="C.shop.name=this.value;saveC();updateShopHeader()">
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="unit" style="width:70px;flex-shrink:0;">전화번호</span>
+      <input type="text" value="${esc(C.shop.phone)}" onchange="C.shop.phone=this.value;saveC();updateShopHeader()">
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="unit" style="width:70px;flex-shrink:0;">담당자</span>
+      <input type="text" value="${esc(C.shop.holder)}" onchange="C.shop.holder=this.value;saveC();updateShopHeader()">
+    </div>
+  </div>
+  <h3 style="margin-top:12px">결제 방법·계좌·QR</h3>
+  <div style="font-size:12px;color:#666;margin-bottom:4px;">견적 보낼 때 이 중에서 고릅니다. 맨 위 계좌가 처음에 선택됩니다.</div>
+  ${C.accounts.map((x,i)=>`<div class="acct">
+    ${[['label','구분'],['bank','은행명'],['account','계좌번호'],['holder','예금주']].map(([k,l])=>`<label class="set-row wide"><span>${l}</span><input type="text" data-acct="${i}.${k}" value="${escA(x[k])}" placeholder="${k==='label'?'예: 울산페이':''}" onchange="setAccount(${i},'${k}',this)"></label>`).join('')}
+    <label class="set-row area"><span>안내문 (견적서와 문자에 나옵니다)</span><textarea rows="2" data-acct="${i}.note" onchange="setAccount(${i},'note',this)">${escA(x.note)}</textarea></label>
+    <div class="set-row"><span>QR 사진</span>${x.qr?`<img src="${x.qr}" alt="등록된 QR" style="width:90px;border:1px solid #d8dde5;">`:'<em style="width:auto">없음</em>'}</div>
+    <div style="display:flex;gap:7px;margin:4px 0 12px;">
+      <label class="btn btn-primary qr-up">${x.qr?'QR 바꾸기':'QR 사진 올리기'}<input type="file" accept="image/*" onchange="setQr(${i},this)"></label>
+      ${x.qr?`<button class="btn btn-secondary" onclick="delete C.accounts[${i}].qr;saveC();renderPay();renderAdmin()">QR 빼기</button>`:''}
+    </div>
+    <button class="btn btn-danger" onclick="removeAccount(${i})">이 계좌 삭제</button>
+  </div>`).join('')}
+  <button class="btn btn-primary" onclick="addAccount()">계좌 추가</button>
+  </div>`;
+}
+// ─── 원단가 조정 ─────────────────────────────────────────────
+const adjPicked = new Set();
+const adjUndoStack = {};
+function adjList(key){ return key.startsWith('blind:') ? C.blind.fabrics[key.slice(6)] : C[key].fabrics; }
+function adjRefresh(key){
+  saveC();
+  if(key.startsWith('blind:')){ updateBlindFabric(); calcBlind(); }
+  else ({sokji:initSokji, ammak:initAmmak, nabi:initNabi, roman:initRoman})[key]();
+  renderAdmin();
+}
+// ─── 끌어서 순서 바꾸기 ──────────────────────────────────────
+function dragHandle(){ return `<button type="button" class="drag-h" aria-label="끌어서 순서 바꾸기" onpointerdown="dragStart(event)" onkeydown="dragKey(event)">≡</button>`; }
+function orderList(key){ return {tabOrder:C.tabOrder, blindOrder:C.blindOrder, rail:C.rail.items, parts:C.parts.items}[key] || adjList(key); }
+function reorder(key, idxs, to){
+  const arr = orderList(key), moving = new Set(idxs);
+  const out = [...arr.slice(0,to).filter((_,i)=>!moving.has(i)), ...arr.filter((_,i)=>moving.has(i)), ...arr.slice(to).filter((_,i)=>!moving.has(i+to))];
+  if(out.every((x,i)=>x===arr[i])) return;
+  arr.splice(0, arr.length, ...out);
+  const after = {tabOrder:renderTabs, blindOrder:initBlind, rail:initRail, parts:initParts}[key];
+  if(after){ saveC(); after(); renderAdmin(); } else adjRefresh(key);
+}
+function pickedIndexes(key){ return orderList(key).flatMap((f,i)=>adjPicked.has(f)?[i]:[]); }
+function movePicked(key, top){ reorder(key, pickedIndexes(key), top ? 0 : orderList(key).length); }
+function dragSet(row){
+  const key = row.dataset.dl, i = +row.dataset.di;
+  return adjPicked.has(orderList(key)[i]) ? pickedIndexes(key) : [i];
+}
+function dragKey(ev){
+  const step = {ArrowUp:-1, ArrowDown:1}[ev.key]; if(!step) return;
+  ev.preventDefault();
+  const row = ev.target.closest('[data-dl]'), key = row.dataset.dl, i = +row.dataset.di, n = orderList(key).length;
+  if(i+step<0 || i+step>=n) return;
+  reorder(key, [i], step<0 ? i-1 : i+2);
+  document.querySelector(`[data-dl="${key}"][data-di="${i+step}"] .drag-h`)?.focus();
+}
+function dragStart(ev){
+  if(ev.button) return;
+  ev.preventDefault();
+  const h = ev.currentTarget, row = h.closest('[data-dl]'), key = row.dataset.dl, idxs = dragSet(row);
+  const rows = [...document.querySelectorAll('#admin-body [data-dl]')].filter(x=>x.dataset.dl===key);
+  const panel = document.getElementById('admin-panel');
+  const tip = document.createElement('div');
+  let y = ev.clientY, to = null, raf;
+  h.setPointerCapture(ev.pointerId);
+  idxs.forEach(i=>rows[i].classList.add('dragging'));
+  tip.className = 'drag-tip';
+  tip.textContent = idxs.length>1 ? `${idxs.length}개 옮기는 중` : `${row.querySelector('input[type=text]').value || '1개'} 옮기는 중`;
+  document.body.appendChild(tip);
+  const frame = ()=>{
+    const box = panel.getBoundingClientRect(), edge = 90;
+    if(y < box.top+edge+40) panel.scrollTop -= Math.min(16, (box.top+edge+40-y)/5);
+    else if(y > box.bottom-edge) panel.scrollTop += Math.min(16, (y-box.bottom+edge)/5);
+    const at = rows.findIndex(x=>{ const b = x.getBoundingClientRect(); return y < b.top+b.height/2; });
+    to = at<0 ? rows.length : at;
+    rows.forEach((x,i)=>{ x.classList.toggle('drop-before', i===to); x.classList.toggle('drop-after', to===rows.length && i===rows.length-1); });
+    tip.style.top = (y-54)+'px';
+    raf = requestAnimationFrame(frame);
+  };
+  const move = e=>{ y = e.clientY; };
+  const end = e=>{
+    cancelAnimationFrame(raf); tip.remove();
+    rows.forEach(x=>x.classList.remove('dragging','drop-before','drop-after'));
+    h.removeEventListener('pointermove',move); h.removeEventListener('pointerup',end); h.removeEventListener('pointercancel',end);
+    if(e.type==='pointerup' && to!==null) reorder(key, idxs, to);
+  };
+  h.addEventListener('pointermove',move); h.addEventListener('pointerup',end); h.addEventListener('pointercancel',end);
+  frame();
+}
+function adjCheck(key,i){
+  return `<input type="checkbox" class="adj-check" aria-label="가격 조정할 원단 선택" ${adjPicked.has(adjList(key)[i])?'checked':''} onchange="adjPick('${key}',${i},this.checked)">`;
+}
+function adjPick(key,i,on){ const f=adjList(key)[i]; on?adjPicked.add(f):adjPicked.delete(f); renderAdmin(); }
+function adjPickAll(key,on){ adjList(key).forEach(f=>on?adjPicked.add(f):adjPicked.delete(f)); renderAdmin(); }
+function adjBar(key){
+  const list=adjList(key), n=list.filter(f=>adjPicked.has(f)).length, undo=(adjUndoStack[key]||[]).length;
+  if(!list.length) return '';
+  const btn=(label,val,type)=>`<button class="btn btn-secondary" ${n?'':'disabled'} onclick="adjApply('${key}',${val},'${type}')">${label}</button>`;
+  return `<div class="adj-bar">
+    <label><input type="checkbox" ${n===list.length?'checked':''} onchange="adjPickAll('${key}',this.checked)"> 전체 선택${n?` (${n}개 선택됨)`:''}</label>
+    <div class="adj-btns">${btn('-10%',-10,'pct')}${btn('-1천원',-1000,'add')}${btn('+1천원',1000,'add')}${btn('+10%',10,'pct')}</div>
+    <div class="adj-btns two"><button class="btn btn-secondary" ${n?'':'disabled'} onclick="movePicked('${key}',true)">맨 위로</button><button class="btn btn-secondary" ${n?'':'disabled'} onclick="movePicked('${key}',false)">맨 아래로</button></div>
+    <div class="adj-hint">≡ 를 누른 채 끌면 순서가 바뀝니다. 체크한 것은 같이 움직입니다.</div>
+    ${undo?`<button class="btn btn-secondary adj-undo" onclick="adjUndo('${key}')">방금 바꾼 가격 되돌리기</button>`:''}
+  </div>`;
+}
+function adjApply(key,val,type){
+  const picked=adjList(key).filter(f=>adjPicked.has(f));
+  (adjUndoStack[key] ||= []).push(picked.map(f=>[f,f.price,f.table&&[...f.table]]));
+  const next = p => !p ? p : Math.max(0, type==='pct' ? Math.round(p*(100+val)/1000)*10 : p+val);
+  picked.forEach(f=>{ f.price=next(f.price); if(f.table) f.table=f.table.map(next); });
+  adjRefresh(key);
+}
+function adjUndo(key){ adjUndoStack[key].pop().forEach(([f,price,table])=>{ f.price=price; if(table) f.table=table; }); adjRefresh(key); }
+
+function admSokji(){
+  return `<div class="adm-sec">
+  <h3>속지커튼 원단 목록</h3>
+  ${adjBar('sokji')}
+  ${C.sokji.fabrics.map((f,i)=>`
+  <div class="pi fab" data-dl="sokji" data-di="${i}">
+    ${adjCheck('sokji',i)}
+    ${dragHandle()}
+    <input type="text" value="${esc(f.name)}" onchange="C.sokji.fabrics[${i}].name=this.value;saveC();initSokji()">
+    <input type="number" value="${f.price}" onchange="C.sokji.fabrics[${i}].price=+this.value||0;saveC();initSokji()">
+    <span class="unit">원/야드</span>
+    <button class="btn btn-danger" onclick="C.sokji.fabrics.splice(${i},1);saveC();initSokji();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="ns-name" placeholder="원단명">
+    <input type="number" id="ns-price" placeholder="단가">
+    <button class="btn btn-primary" onclick="addSokjiFab()">추가</button>
+  </div>
+  <h3 style="margin-top:12px">시공비 (가로 기준)</h3>
+  ${C.sokji.fees.map((f,i)=>`
+  <div class="pi" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" value="${f.minW}" placeholder="최소(mm)" style="width:80px" onchange="C.sokji.fees[${i}].minW=+this.value||0;saveC()">
+    <span class="unit">~</span>
+    <input type="number" value="${f.maxW===99999?'':f.maxW}" placeholder="최대(mm)" style="width:80px" onchange="C.sokji.fees[${i}].maxW=+this.value||99999;saveC()">
+    <input type="number" value="${f.fee}" placeholder="시공비" style="width:90px" onchange="C.sokji.fees[${i}].fee=+this.value||0;saveC()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.sokji.fees.splice(${i},1);saveC();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" id="nsf-minw" placeholder="최소(mm)" style="width:80px">
+    <input type="number" id="nsf-maxw" placeholder="최대(mm)" style="width:80px">
+    <input type="number" id="nsf-fee" placeholder="시공비" style="width:90px">
+    <button class="btn btn-primary" onclick="addSokjiFee()">추가</button>
+  </div>
+  </div>`;
+}
+function addSokjiFab(){
+  const n=document.getElementById('ns-name').value.trim();
+  const p=+document.getElementById('ns-price').value;
+  if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
+  C.sokji.fabrics.push({name:n,price:p}); saveC(); initSokji(); renderAdmin();
+}
+
+function admAmmak(){
+  if(!C.ammak.widthFees) C.ammak.widthFees=[];
+  return `<div class="adm-sec">
+  <h3>암막커튼 원단 목록</h3>
+  ${adjBar('ammak')}
+  ${C.ammak.fabrics.map((f,i)=>`
+  <div class="pi fab" data-dl="ammak" data-di="${i}">
+    ${adjCheck('ammak',i)}
+    ${dragHandle()}
+    <input type="text" value="${esc(f.name)}" onchange="C.ammak.fabrics[${i}].name=this.value;saveC();initAmmak()">
+    <input type="number" value="${f.price}" onchange="C.ammak.fabrics[${i}].price=+this.value||0;saveC();initAmmak()">
+    <span class="unit">원/폭</span>
+    <button class="btn btn-danger" onclick="C.ammak.fabrics.splice(${i},1);saveC();initAmmak();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="na-name" placeholder="원단명">
+    <input type="number" id="na-price" placeholder="단가">
+    <button class="btn btn-primary" onclick="addAmmakFab()">추가</button>
+  </div>
+  <h3 style="margin-top:12px">폭수/시공비 (가로 기준)</h3>
+  <div style="font-size:11px;color:#888;margin-bottom:6px;">최소mm ~ 최대mm / 폭수 / 시공비</div>
+  ${C.ammak.widthFees.map((f,i)=>`
+  <div class="pi" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" value="${f.minW}" placeholder="최소mm" style="width:70px" onchange="C.ammak.widthFees[${i}].minW=+this.value||0;saveC()">
+    <span class="unit">~</span>
+    <input type="number" value="${f.maxW}" placeholder="최대mm" style="width:70px" onchange="C.ammak.widthFees[${i}].maxW=+this.value||0;saveC()">
+    <input type="number" value="${f.panels}" placeholder="폭" style="width:50px" onchange="C.ammak.widthFees[${i}].panels=+this.value||1;saveC()">
+    <span class="unit">폭</span>
+    <input type="number" value="${f.fee}" placeholder="시공비" style="width:80px" onchange="C.ammak.widthFees[${i}].fee=+this.value||0;saveC()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.ammak.widthFees.splice(${i},1);saveC();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" id="naw-minw" placeholder="최소mm" style="width:70px">
+    <input type="number" id="naw-maxw" placeholder="최대mm" style="width:70px">
+    <input type="number" id="naw-panels" placeholder="폭" style="width:50px">
+    <input type="number" id="naw-fee" placeholder="시공비" style="width:80px">
+    <button class="btn btn-primary" onclick="addAmmakWidthFee()">추가</button>
+  </div>
+  </div>`;
+}
+function addAmmakWidthFee(){
+  if(!C.ammak.widthFees) C.ammak.widthFees=[];
+  const minW=+document.getElementById('naw-minw').value||0;
+  const maxW=+document.getElementById('naw-maxw').value||0;
+  const panels=+document.getElementById('naw-panels').value||1;
+  const fee=+document.getElementById('naw-fee').value||0;
+  if(!maxW||!fee){ alert('최대mm와 시공비를 입력하세요'); return; }
+  C.ammak.widthFees.push({minW,maxW,panels,fee}); saveC(); renderAdmin();
+}
+function addAmmakFab(){
+  const n=document.getElementById('na-name').value.trim();
+  const p=+document.getElementById('na-price').value;
+  if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
+  C.ammak.fabrics.push({name:n,price:p}); saveC(); initAmmak(); renderAdmin();
+}
+
+function admNabi(){
+  return `<div class="adm-sec">
+  <h3>나비주름 원단 목록</h3>
+  ${adjBar('nabi')}
+  ${C.nabi.fabrics.map((f,i)=>`
+  <div class="pi fab" data-dl="nabi" data-di="${i}">
+    ${adjCheck('nabi',i)}
+    ${dragHandle()}
+    <input type="text" value="${esc(f.name)}" onchange="C.nabi.fabrics[${i}].name=this.value;saveC();initNabi()">
+    <input type="number" value="${f.price}" onchange="C.nabi.fabrics[${i}].price=+this.value||0;saveC();initNabi()">
+    <span class="unit">원/폭</span>
+    <button class="btn btn-danger" onclick="C.nabi.fabrics.splice(${i},1);saveC();initNabi();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="nn-name" placeholder="원단명">
+    <input type="number" id="nn-price" placeholder="단가">
+    <button class="btn btn-primary" onclick="addNabiFab()">추가</button>
+  </div>
+  </div>`;
+}
+function addNabiFab(){
+  const n=document.getElementById('nn-name').value.trim();
+  const p=+document.getElementById('nn-price').value;
+  if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
+  C.nabi.fabrics.push({name:n,price:p}); saveC(); initNabi(); renderAdmin();
+}
+
+function admBlind(){
+  if(!C.blindOrder) C.blindOrder=deepCopy(DEFAULT.blindOrder);
+  const types=C.blindOrder;
+  return `<div class="adm-sec">
+  <h3>블라인드 종류 이름·순서·삭제</h3>
+  ${C.blindOrder.map((t,i)=>`
+  <div class="pi" data-dl="blindOrder" data-di="${i}" style="justify-content:space-between;">
+    ${dragHandle()}
+    <input type="text" aria-label="블라인드 종류 이름" placeholder="${DEFAULT.blind.typeInfo[t]?t:''}" value="${blindLabel(t)}" onchange="renameBlindType(${i},this.value)">
+    <div style="display:flex;gap:4px;">
+      <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveBlindOrder(${i},-1)">▲</button>
+      <button class="btn btn-secondary" style="padding:3px 9px;font-size:12px;" onclick="moveBlindOrder(${i},1)">▼</button>
+      <button class="btn btn-danger" onclick="removeBlindType(${i})">삭제</button>
+    </div>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="nbt-name" placeholder="새 블라인드 종류">
+    <button class="btn btn-primary" onclick="addBlindType()">추가</button>
+  </div>
+  ${admBlindTrash()}
+  <h3 style="margin-top:12px">블라인드 단가 목록</h3>
+  ${types.map(type=>`
+  <h4>${blindLabel(type)}</h4>
+  ${adjBar('blind:'+type)}
+  ${C.blind.fabrics[type].map((f,i)=>`
+  <div class="pi fab" data-dl="blind:${type}" data-di="${i}">
+    ${adjCheck('blind:'+type,i)}
+    ${dragHandle()}
+    <input type="text" value="${esc(f.name)}" onchange="C.blind.fabrics['${type}'][${i}].name=this.value;saveC();updateBlindFabric()">
+    <input type="number" value="${f.price}" onchange="C.blind.fabrics['${type}'][${i}].price=+this.value||0;saveC();updateBlindFabric()">
+    <span class="unit">원/회배</span>
+    <button class="btn btn-danger" onclick="C.blind.fabrics['${type}'].splice(${i},1);saveC();updateBlindFabric();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="nb-${type}-name" placeholder="단가명">
+    <input type="number" id="nb-${type}-price" placeholder="단가">
+    <button class="btn btn-primary" onclick="addBlindFab('${type}')">추가</button>
+  </div>
+  ${fold('ex:'+type, blindLabel(type)+' 부가서비스·계산 기준', admBlindType(type))}`).join('')}
+  <h3 style="margin-top:12px">블라인드 시공비 (가로 기준)</h3>
+  ${C.blind.fees.map((f,i)=>`
+  <div class="pi" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" value="${f.minW||0}" placeholder="최소(cm)" style="width:80px" onchange="C.blind.fees[${i}].minW=+this.value||0;saveC()">
+    <span class="unit">~</span>
+    <input type="number" value="${f.maxW}" placeholder="최대(cm)" style="width:80px" onchange="C.blind.fees[${i}].maxW=+this.value||0;saveC()">
+    <input type="number" value="${f.fee}" placeholder="시공비" style="width:90px" onchange="C.blind.fees[${i}].fee=+this.value||0;saveC()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.blind.fees.splice(${i},1);saveC();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" id="nbf-minw" placeholder="최소(cm)" style="width:80px">
+    <input type="number" id="nbf-maxw" placeholder="최대(cm)" style="width:80px">
+    <input type="number" id="nbf-fee" placeholder="시공비" style="width:90px">
+    <button class="btn btn-primary" onclick="addBlindFee()">추가</button>
+  </div>
+  </div>`;
+}
+function setLabel(store, key, original, value){
+  const v = value.replace(/[<>"&]/g,'').replace(/\s*\/\s*/g,'·').trim();
+  if(v && v!==original) store[key] = v; else delete store[key];  // 비우면 원래 이름으로
+}
+function renameBlindType(i, value){
+  const t = C.blindOrder[i];
+  if(value.trim() || DEFAULT.blind.typeInfo[t]) setLabel(C.blind.labels ||= {}, t, t, value);
+  saveC(); updateBlindSelect(); renderAdmin();
+}
+function renameTab(key, value){
+  setLabel(C.tabNames ||= {}, key, TAB_DEFS.find(d=>d.key===key).label, value);
+  saveC(); renderTabs(); renderAdmin();
+}
+function moveBlindOrder(i, dir){
+  const arr = C.blindOrder;
+  const j = i + dir;
+  if(j<0 || j>=arr.length) return;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  saveC(); updateBlindSelect(); renderAdmin();
+}
+function moveArr(arr,i,dir){ const j=i+dir; if(j<0||j>=arr.length) return false; [arr[i],arr[j]]=[arr[j],arr[i]]; return true; }
+function addBlindFab(type){
+  const n=document.getElementById(`nb-${type}-name`).value.trim();
+  const p=+document.getElementById(`nb-${type}-price`).value;
+  if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
+  if(!C.blind.fabrics[type]) C.blind.fabrics[type]=[];
+  C.blind.fabrics[type].push({name:n,price:p}); saveC(); updateBlindFabric(); renderAdmin();
+}
+
+function admRoman(){
+  if(!C.roman) C.roman = deepCopy(DEFAULT.roman);
+  const rm = C.roman;
+  return `<div class="adm-sec">
+  <h3>로만쉐이드 원단 목록</h3>
+  ${adjBar('roman')}
+  ${rm.fabrics.map((f,i)=>`
+  <div class="pi fab" data-dl="roman" data-di="${i}">
+    ${adjCheck('roman',i)}
+    ${dragHandle()}
+    <input type="text" value="${esc(f.name)}" onchange="C.roman.fabrics[${i}].name=this.value;saveC();initRoman()">
+    <button class="btn btn-danger" onclick="C.roman.fabrics.splice(${i},1);saveC();initRoman();renderAdmin()">삭제</button>
+    <div class="rm-grid">
+      <span></span>${C.roman.ws.map(w=>`<span>가로 ${w}</span>`).join('')}
+      ${C.roman.hs.map((h,hi)=>`<span>세로 ${h}</span>`+C.roman.ws.map((w,wi)=>`<input type="number" aria-label="${w}×${h} 가격" value="${f.table[hi*3+wi]||''}" onchange="setRomanPrice(${i},${hi*3+wi},+this.value||0)">`).join('')).join('')}
+    </div>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="nrm-name" placeholder="새 원단명">
+    <button class="btn btn-primary" onclick="addRomanFab()">추가</button>
+  </div>
+  <h3 style="margin-top:12px">표보다 큰 사이즈 추가금</h3>
+  <div class="pi" style="flex-wrap:wrap;gap:6px;">
+    <span class="unit">가로 ${C.roman.ws[2]} 초과</span><input type="number" value="${rm.wStep}" style="width:70px" onchange="C.roman.wStep=+this.value||30;saveC();calcRoman()"><span class="unit">cm마다</span>
+    <input type="number" value="${rm.wPrice}" style="width:80px" onchange="C.roman.wPrice=+this.value||0;saveC();calcRoman()"><span class="unit">원</span>
+  </div>
+  <div class="pi" style="flex-wrap:wrap;gap:6px;">
+    <span class="unit">세로 ${C.roman.hs[2]} 초과</span><input type="number" value="${rm.hStep}" style="width:70px" onchange="C.roman.hStep=+this.value||10;saveC();calcRoman()"><span class="unit">cm마다</span>
+    <input type="number" value="${rm.hPrice}" style="width:80px" onchange="C.roman.hPrice=+this.value||0;saveC();calcRoman()"><span class="unit">원</span>
+  </div>
+  <div class="pi" style="flex-wrap:wrap;gap:6px;">
+    <span class="unit">콤비줄 (항상 포함)</span><input type="number" value="${rm.comboPrice}" style="width:80px" onchange="C.roman.comboPrice=+this.value||0;saveC();calcRoman()"><span class="unit">원</span>
+  </div>
+  <h3 style="margin-top:12px">로만쉐이드 설치비 (가로 기준)</h3>
+  ${rm.fees.map((f,i)=>`
+  <div class="pi" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" value="${f.minW}" placeholder="최소(cm)" style="width:80px" onchange="C.roman.fees[${i}].minW=+this.value||0;saveC()">
+    <span class="unit">~</span>
+    <input type="number" value="${f.maxW===999?'':f.maxW}" placeholder="최대(cm)" style="width:80px" onchange="C.roman.fees[${i}].maxW=+this.value||999;saveC()">
+    <input type="number" value="${f.fee}" placeholder="설치비" style="width:90px" onchange="C.roman.fees[${i}].fee=+this.value||0;saveC()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.roman.fees.splice(${i},1);saveC();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row" style="flex-wrap:wrap;gap:5px;">
+    <input type="number" id="nrmf-minw" placeholder="최소(cm)" style="width:80px">
+    <input type="number" id="nrmf-maxw" placeholder="최대(cm)" style="width:80px">
+    <input type="number" id="nrmf-fee" placeholder="설치비" style="width:90px">
+    <button class="btn btn-primary" onclick="addRomanFee()">추가</button>
+  </div>
+  </div>`;
+}
+function setRomanPrice(i,cell,price){
+  const f = C.roman.fabrics[i];
+  f.table[cell] = price;
+  if(cell===0) f.price = price;
+  saveC(); initRoman();
+}
+function addRomanFab(){
+  const n=document.getElementById('nrm-name').value.trim();
+  if(!n){ alert('원단 이름을 입력하세요'); return; }
+  C.roman.fabrics.push({name:n, price:0, table:Array(9).fill(0)}); saveC(); initRoman(); renderAdmin();
+}
+function addRomanFee(){
+  const minW=+document.getElementById('nrmf-minw').value||0;
+  const maxW=+document.getElementById('nrmf-maxw').value||999;
+  const fee=+document.getElementById('nrmf-fee').value||0;
+  if(!fee){ alert('설치비를 입력하세요'); return; }
+  if(!C.roman.fees) C.roman.fees=[];
+  C.roman.fees.push({minW,maxW,fee}); saveC(); renderAdmin();
+}
+
+function admRail(){
+  return `<div class="adm-sec">
+  <h3>전동레일 목록</h3>
+  ${C.rail.items.map((it,i)=>`
+  <div class="pi" data-dl="rail" data-di="${i}">
+    ${dragHandle()}
+    <input type="text" value="${esc(it.name)}" onchange="C.rail.items[${i}].name=this.value;saveC();initRail()">
+    <input type="number" value="${it.price}" onchange="C.rail.items[${i}].price=+this.value||0;saveC();initRail()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.rail.items.splice(${i},1);saveC();initRail();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="nr-name" placeholder="레일명">
+    <input type="number" id="nr-price" placeholder="가격">
+    <button class="btn btn-primary" onclick="addRailItem()">추가</button>
+  </div>
+  </div>`;
+}
+function addRailItem(){
+  const n=document.getElementById('nr-name').value.trim();
+  const p=+document.getElementById('nr-price').value;
+  if(!n||!p){ alert('이름과 가격을 입력하세요'); return; }
+  C.rail.items.push({name:n,price:p}); saveC(); initRail(); renderAdmin();
+}
+
+function changePw(){
+  const pw = document.getElementById('new-pw').value.trim();
+  if(!pw){ alert('비밀번호를 입력하세요'); return; }
+  localStorage.setItem('adminPw', pw);
+  alert('비밀번호가 변경되었습니다!');
+  document.getElementById('new-pw').value='';
+}
+function addSokjiFee(){
+  const minW=+document.getElementById('nsf-minw').value||0;
+  const maxW=+document.getElementById('nsf-maxw').value||99999;
+  const fee=+document.getElementById('nsf-fee').value;
+  if(!fee){ alert('시공비를 입력하세요'); return; }
+  C.sokji.fees.push({minW,maxW,fee}); saveC(); renderAdmin();
+}
+function addBlindFee(){
+  const minW=+document.getElementById('nbf-minw').value||0;
+  const maxW=+document.getElementById('nbf-maxw').value;
+  const fee=+document.getElementById('nbf-fee').value;
+  if(!maxW||!fee){ alert('최대가로와 시공비를 입력하세요'); return; }
+  C.blind.fees.push({minW,maxW,fee}); saveC(); renderAdmin();
+}
+function admParts(){
+  if(!C.parts) C.parts={items:[]};
+  return `<div class="adm-sec">
+  <h3>부자재 목록</h3>
+  ${C.parts.items.map((it,i)=>`
+  <div class="pi" data-dl="parts" data-di="${i}">
+    ${dragHandle()}
+    <input type="text" value="${esc(it.name)}" placeholder="제품명" onchange="C.parts.items[${i}].name=this.value;saveC();initParts()">
+    <input type="number" value="${it.price}" placeholder="금액" onchange="C.parts.items[${i}].price=+this.value||0;saveC();initParts()">
+    <span class="unit">원</span>
+    <button class="btn btn-danger" onclick="C.parts.items.splice(${i},1);saveC();initParts();renderAdmin()">삭제</button>
+  </div>`).join('')}
+  <div class="add-row">
+    <input type="text" id="np-name" placeholder="제품명">
+    <input type="number" id="np-price" placeholder="금액">
+    <button class="btn btn-primary" onclick="addPartItem()">추가</button>
+  </div>
+  </div>`;
+}
+function addPartItem(){
+  if(!C.parts) C.parts={items:[]};
+  const n=document.getElementById('np-name').value.trim();
+  const p=+document.getElementById('np-price').value;
+  if(!n){ alert('제품명을 입력하세요'); return; }
+  C.parts.items.push({name:n,price:p}); saveC(); initParts(); renderAdmin();
+}
+function esc(s){ return String(s).replace(/"/g,'&quot;'); }
+
+// ─── TAB RENDERING ───────────────────────────────────────────
+function renderTabs(){
+  const order = (C && C.tabOrder) ? C.tabOrder : DEFAULT.tabOrder;
+  const container = document.getElementById('tabs-container');
+  if(!container) return;
+  container.innerHTML = order.map(key=>{
+    const def = TAB_DEFS.find(d=>d.key===key);
+    if(!def) return '';
+    return `<button class="tab" onclick="switchTab('${def.panel}',this)">${tabLabel(def)}</button>`;
+  }).join('');
+  const first = container.querySelector('.tab');
+  if(first){
+    const firstKey = order[0];
+    const firstDef = TAB_DEFS.find(d=>d.key===firstKey);
+    if(firstDef) switchTab(firstDef.panel, first);
+    else first.classList.add('active');
+  }
+}
+function switchSub(key){
+  document.getElementById('sub-ammak').style.display = key==='ammak'?'block':'none';
+  document.getElementById('sub-nabi').style.display = key==='nabi'?'block':'none';
+  document.getElementById('sub-btn-ammak').classList.toggle('active', key==='ammak');
+  document.getElementById('sub-btn-nabi').classList.toggle('active', key==='nabi');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────
+function initAll(){ applySettings(); renderTabs(); initSokji(); initAmmak(); initNabi(); initRoman(); initBlind(); initRail(); initParts(); updateShopHeader(); }
+function updateShopHeader(){
+  const el = document.getElementById('shop-name-header');
+  if(el) el.textContent = (C.shop&&C.shop.name) || '커튼 견적 계산기';
+  renderPay();
+}
+collectUiText(); loadC(); initAll(); loadQuotes(); renderQuotes(); renderPay(); markActive();
+</script>
+<div id="addr-layer" role="dialog" aria-label="주소 검색">
+  <div class="admin-hdr"><h2>주소 검색</h2><button class="close-btn" aria-label="닫기" onclick="closeAddrSearch()">✕</button></div>
+  <div id="addr-frame"></div>
+</div>
+</body>
+</html>
